@@ -1,16 +1,71 @@
 const STAYS = window.AETHER_STAYS;
 const KINDS = ["All", "Studio", "1 bedroom", "2 bedroom", "3 bedroom", "Penthouse", "Duplex"];
-const PLACES = ["Lekki", "Ikoyi", "Victoria Island", "Abuja", "Maitama", "Ajah", "Ikeja", "Banana Island"];
+const PLACES = ["Lekki", "Ikoyi", "Victoria Island", "Oniru", "Banana Island", "Ajah", "Ikeja", "Abuja", "Maitama", "Wuse", "Jabi", "Asokoro", "Guzape"];
 const HERO =
   "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1800&q=75";
 const PRICE_MAX = 350000;
+
+// Edit this block to make the site yours.
+const SITE = {
+  name: "Aether Stays",
+  // WhatsApp number in international format, digits only (234 + number without the leading 0).
+  whatsapp: "2348139342375",
+  // Shown on the booking confirmation once filled in. Leave blank to share details on WhatsApp instead.
+  bank: { bank: "", accountName: "", accountNumber: "" },
+  // Optional card payment link (Paystack or Flutterwave payment page). Leave blank to hide.
+  payLink: "",
+  sampleNote: "Listings, hosts and reviews shown here are sample content.",
+};
+
+// "Must have" filters. Nigerian guests ask about power and wifi first, so they sit next to the price filter.
+const MUSTS = [
+  { id: "power", label: "24-hour light or inverter", test: /24-hour light|inverter/i },
+  { id: "wifi", label: "Fibre wifi", test: /fibre/i },
+  { id: "pool", label: "Pool", test: /pool/i },
+  { id: "security", label: "Estate security", test: /security/i },
+  { id: "parking", label: "Parking", test: /parking/i },
+];
+
+const PLACEHOLDER =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#e4d5c3"/><path d="M200 112 252 188H148z" fill="#c8a45c" opacity=".6"/></svg>'
+  );
 
 const moneyFmt = new Intl.NumberFormat("en-NG", {
   maximumFractionDigits: 0,
 });
 
+const dateLocale = Intl.DateTimeFormat.supportedLocalesOf(["en-NG"]).length ? "en-NG" : "en-GB";
+
 const app = document.getElementById("app");
 let bookToken = 0;
+
+function store(kind, action, key, value) {
+  try {
+    const area = kind === "local" ? localStorage : sessionStorage;
+    if (action === "get") return area.getItem(key);
+    if (action === "set") area.setItem(key, value);
+    if (action === "remove") area.removeItem(key);
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+// Unsplash images accept a width. Smaller sizes save mobile data on card grids and thumbnails.
+function sized(url, width) {
+  return url.replace(/([?&])w=\d+/, `$1w=${width}`);
+}
+
+function waLink(text) {
+  const base = `https://wa.me/${SITE.whatsapp}`;
+  return text ? `${base}?text=${encodeURIComponent(text)}` : base;
+}
+
+function isNgPhone(value) {
+  return /^(\+?234|0)[789][01]\d{8}$/.test(String(value).replace(/[\s-]/g, ""));
+}
 
 function esc(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -61,10 +116,10 @@ function defaultDates() {
 
 function formatDate(iso, withWeekday) {
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-US", {
+  return new Date(y, m - 1, d).toLocaleDateString(dateLocale, {
     weekday: withWeekday ? "short" : undefined,
-    month: "short",
     day: "numeric",
+    month: "short",
     year: withWeekday ? "numeric" : undefined,
   });
 }
@@ -102,12 +157,15 @@ function icon(name) {
   if (name === "star") return `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="m12 3.2 2.4 5.2 5.6.6-4.2 3.8 1.2 5.5L12 15.8 7 18.3l1.2-5.5L4 9l5.6-.6z"/></svg>`;
   if (name === "check") return `<svg ${stroke} width="16" height="16"><path d="m5 12.5 4.2 4.2L19 7.5"/></svg>`;
   if (name === "close") return `<svg ${stroke}><path d="M6 6l12 12M18 6 6 18"/></svg>`;
+  if (name === "bolt") return `<svg ${stroke} width="14" height="14"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>`;
+  if (name === "wifi") return `<svg ${stroke} width="14" height="14"><path d="M3 9.5a14 14 0 0 1 18 0M6 13a9.5 9.5 0 0 1 12 0M9.2 16.4a5 5 0 0 1 5.6 0"/><circle cx="12" cy="19.4" r="0.6"/></svg>`;
+  if (name === "chat") return `<svg ${stroke}><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.7-5A8.5 8.5 0 1 1 21 11.5z"/></svg>`;
   return "";
 }
 
 function loadSaved() {
   try {
-    const parsed = JSON.parse(localStorage.getItem("aether-saved") || "[]");
+    const parsed = JSON.parse(store("local", "get", "aether-saved") || "[]");
     return Array.isArray(parsed) ? parsed.filter((id) => STAYS.some((stay) => stay.id === id)) : [];
   } catch {
     return [];
@@ -116,7 +174,7 @@ function loadSaved() {
 
 function loadReservation() {
   try {
-    const parsed = JSON.parse(sessionStorage.getItem("aether-reservation") || "null");
+    const parsed = JSON.parse(store("session", "get", "aether-reservation") || "null");
     if (!parsed || typeof parsed.code !== "string" || typeof parsed.total !== "number" || typeof parsed.caution !== "number") return null;
     if (!STAYS.some((stay) => stay.id === parsed.stayId)) return null;
     return parsed;
@@ -137,6 +195,7 @@ const state = {
   route: parseRoute(),
   search: { where: "", checkIn: dates.checkIn, checkOut: dates.checkOut, guests: 2 },
   kind: "All",
+  musts: [],
   maxPrice: PRICE_MAX,
   sort: "featured",
   saved: loadSaved(),
@@ -159,6 +218,10 @@ function filtered() {
     if (state.kind !== "All" && stay.type !== state.kind) return false;
     if (stay.price > state.maxPrice) return false;
     if (stay.guests < state.search.guests) return false;
+    for (const id of state.musts) {
+      const must = MUSTS.find((item) => item.id === id);
+      if (must && !stay.amenities.some((amenity) => must.test.test(amenity))) return false;
+    }
     return true;
   });
   if (state.sort === "price-asc") list.sort((a, b) => a.price - b.price);
@@ -180,6 +243,15 @@ function dateSummary() {
   return `${formatDate(state.search.checkIn, false)} – ${formatDate(state.search.checkOut, false)} · ${nightLabel(nights)}`;
 }
 
+function featureTags(stay) {
+  const power = stay.amenities.find((item) => /24-hour light|inverter|generator|prepaid/i.test(item));
+  const wifi = stay.amenities.find((item) => /wifi/i.test(item));
+  const tags = [];
+  if (power) tags.push(`<span class="tag">${icon("bolt")} ${esc(power)}</span>`);
+  if (wifi) tags.push(`<span class="tag">${icon("wifi")} ${esc(wifi)}</span>`);
+  return tags.length ? `<div class="tags">${tags.join("")}</div>` : "";
+}
+
 function cardHTML(stay) {
   const saved = state.saved.includes(stay.id);
   const nights = nightsBetween(state.search.checkIn, state.search.checkOut);
@@ -188,7 +260,7 @@ function cardHTML(stay) {
   return `<article class="card">
     <button type="button" class="card-hit" data-action="open" data-id="${stay.id}">
       <div class="photo">
-        <img src="${stay.images[0]}" alt="${esc(stay.title)} in ${esc(stay.city)}" loading="lazy">
+        <img src="${sized(stay.images[0], 720)}" alt="${esc(stay.title)} in ${esc(stay.city)}" width="720" height="540" loading="lazy" decoding="async">
         ${badge}
       </div>
       <div class="card-body">
@@ -200,6 +272,7 @@ function cardHTML(stay) {
         <p class="type-line">${esc(stay.type)} · sleeps ${stay.guests}</p>
         <p class="price"><strong>${money(stay.price)}</strong> <span>night</span></p>
         ${hint}
+        ${featureTags(stay)}
       </div>
     </button>
     <button type="button" class="heart" data-action="save" data-id="${stay.id}" aria-pressed="${saved}" aria-label="${saved ? "Remove" : "Save"} ${esc(stay.title)}">
@@ -213,9 +286,14 @@ function emptyHTML() {
   const title = query ? `No homes for “${esc(query)}”.` : "No homes match these filters.";
   return `<div class="empty">
     <h2>${title}</h2>
-    <p>Try Lekki, Ikoyi, Abuja, or a size such as 2 bedroom, or clear the filters.</p>
+    <p>Try Lekki, Ikoyi, Abuja, or a size such as 2 bedroom, or clear the filters. Can't find it? Tell us what you need on WhatsApp.</p>
     <button type="button" class="btn" data-action="reset">Clear filters</button>
+    <a class="btn ghost" href="${waLink("Hello Aether Stays, I could not find a shortlet that fits. Here is what I need:")}" target="_blank" rel="noopener">${icon("chat")} Ask on WhatsApp</a>
   </div>`;
+}
+
+function markHTML() {
+  return `<span class="mark"><img class="mark-img" src="assets/monogram.png" alt="" width="88" height="88"></span>`;
 }
 
 function header() {
@@ -224,15 +302,20 @@ function header() {
   return `<header class="site-header">
     <div class="accent"></div>
     <div class="wrap header-inner">
-      <button type="button" class="brand" data-action="nav" data-route="home">
-        <span class="mark" aria-hidden="true"></span>
-        <span class="word">Aether <em>Stays</em></span>
+      <button type="button" class="brand" data-action="nav" data-route="home" aria-label="${esc(SITE.name)} home">
+        ${markHTML()}
+        <span class="brand-text">
+          <span class="word">Aether Stays</span>
+          <span class="tagline">Extraordinary stays</span>
+        </span>
       </button>
       <nav class="nav" aria-label="Primary">
-        <button type="button" class="nav-btn" data-action="nav" data-route="home" ${onHome ? 'aria-current="page"' : ""}>Explore</button>
+        <button type="button" class="nav-btn nav-hide-sm" data-action="nav" data-route="home" ${onHome ? 'aria-current="page"' : ""}>Explore</button>
+        <button type="button" class="nav-btn nav-hide-sm" data-action="nav" data-route="home" data-scroll="faq">FAQ</button>
         <button type="button" class="nav-btn" data-action="nav" data-route="saved" ${onSaved ? 'aria-current="page"' : ""}>
           Saved <span class="count" data-saved-count>${state.saved.length}</span>
         </button>
+        <a class="nav-cta" href="${waLink("Hello Aether Stays, I would like to book a shortlet.")}" target="_blank" rel="noopener">Book now</a>
       </nav>
     </div>
   </header>`;
@@ -242,17 +325,26 @@ function footer() {
   return `<footer class="site-footer">
     <div class="wrap footer-grid">
       <div>
-        <p class="word">Aether <em>Stays</em></p>
-        <p class="fine">A demonstration shortlet catalog for Lagos and Abuja. Not a registered estate agency.</p>
+        <div class="footer-brand">
+          ${markHTML()}
+          <p class="word">Aether Stays</p>
+        </div>
+        <p class="fine">Furnished shortlets in Lagos and Abuja. Prices in naira, power and wifi listed upfront, caution refundable.</p>
+        <p class="fine">${esc(SITE.sampleNote)}</p>
       </div>
       <div>
         <button type="button" data-action="nav" data-route="home">Explore</button>
         <button type="button" data-action="nav" data-route="saved">Saved</button>
+        <button type="button" data-action="nav" data-route="home" data-scroll="faq">FAQ</button>
         <button type="button" data-action="nav" data-route="home" data-scroll="host">List a home</button>
       </div>
-      <p class="fine">Reservations are simulated. Nothing is charged, and no host is contacted. Details stay in this browser.</p>
+      <div>
+        <a href="${waLink("Hello Aether Stays,")}" target="_blank" rel="noopener">Chat on WhatsApp</a>
+        <p class="fine">Booking requests go to WhatsApp. Saved homes stay in this browser only.</p>
+      </div>
     </div>
-  </footer>`;
+  </footer>
+  <a class="wa-float" href="${waLink("Hello Aether Stays, I have a question about a shortlet.")}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">${icon("chat")}<span>WhatsApp</span></a>`;
 }
 
 function homeView() {
@@ -263,10 +355,20 @@ function homeView() {
       <div class="hero-copy">
         <p class="eyebrow">Lagos and Abuja shortlets</p>
         <h1>A night in Lekki, Ikoyi, or Abuja.</h1>
-        <p class="lede">Furnished shortlets with the nightly rate, cleaning, and refundable caution shown before you reserve. Light for normal use is included. This is a demonstration, so nothing is paid to a host.</p>
+        <p class="lede">Furnished shortlets with the nightly rate in naira, cleaning, and refundable caution shown before you reserve. Every home says how its light and wifi work, so there are no surprises at the gate.</p>
+        <div class="hero-actions">
+          <button type="button" class="btn" data-action="browse">Browse homes</button>
+          <a class="btn ghost" href="${waLink("Hello Aether Stays, I would like help choosing a shortlet.")}" target="_blank" rel="noopener">${icon("chat")} Ask on WhatsApp</a>
+        </div>
+        <ul class="trust">
+          <li>${icon("check")} Naira pricing</li>
+          <li>${icon("bolt")} Power and wifi listed</li>
+          <li>${icon("check")} Refundable caution</li>
+          <li>${icon("chat")} Book on WhatsApp</li>
+        </ul>
       </div>
       <figure class="hero-photo">
-        <img src="${HERO}" alt="A bright furnished living room of the kind let by the night in Lagos.">
+        <img src="${sized(HERO, 1200)}" alt="A bright furnished living room of the kind let by the night in Lagos." fetchpriority="high">
         <figcaption>Lekki Phase 1</figcaption>
       </figure>
     </section>
@@ -308,21 +410,47 @@ function homeView() {
           </select>
         </div>
       </div>
+      <div class="musts" role="group" aria-label="Must have">
+        <span class="musts-label">Must have</span>
+        ${MUSTS.map((must) => `<button type="button" class="chip" data-action="must" data-must="${must.id}" aria-pressed="${state.musts.includes(must.id)}">${must.label}</button>`).join("")}
+      </div>
       <p id="result-count" aria-live="polite">${esc(countLabel(list.length))}${nights > 0 ? "" : ""}</p>
       <div id="results" class="${list.length ? "grid" : ""}">${list.length ? list.map(cardHTML).join("") : emptyHTML()}</div>
+    </section>
+    <section class="faq wrap" id="faq">
+      <p class="eyebrow">Before you book</p>
+      <h2>Questions guests ask first.</h2>
+      <details>
+        <summary>How do I book and pay?</summary>
+        <p>Pick your dates, tap Reserve, and send the request. It opens WhatsApp with your stay already written out. The host confirms the dates and shares payment details. Pay only to the account details confirmed in that chat.</p>
+      </details>
+      <details>
+        <summary>What is the caution?</summary>
+        <p>A refundable deposit, shown in the total before you reserve. It is returned after checkout once the home is checked. The amount is on every listing.</p>
+      </details>
+      <details>
+        <summary>How does light work?</summary>
+        <p>Each home spells out its power: 24-hour light, an inverter, estate generator hours, or a prepaid meter. Use the "24-hour light or inverter" filter to see only homes with backup power, and read the house description before you book.</p>
+      </details>
+      <details>
+        <summary>What do I need at check-in?</summary>
+        <p>A valid ID, such as a NIN slip, driver's licence, international passport, or voter's card. Many estates log every guest at the gate, so send the names of everyone staying before you arrive.</p>
+      </details>
+      <details>
+        <summary>Can I bring extra guests or host an event?</summary>
+        <p>Guest numbers are set for each home. Hosts here ask you to confirm any extra visitors in advance, and parties are not allowed in most homes.</p>
+      </details>
     </section>
     <section class="host-band wrap" id="host">
       <div class="host-copy">
         <p class="eyebrow">For hosts</p>
         <h2>Have a shortlet in Lekki or Abuja?</h2>
-        <p>Listing is not open yet. Leave a note and the catalog will write when hosts can add a flat.</p>
+        <p>Tell us about your flat on WhatsApp: the area, the number of bedrooms, and how your light works.</p>
       </div>
       <form class="host-form" data-form="host">
-        <label class="field"><span>Name</span><input name="name" required autocomplete="name"></label>
-        <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
-        <label class="field"><span>City</span><input name="city" autocomplete="address-level2"></label>
-        <button class="btn" type="submit">Request a note</button>
-        <p class="host-msg" hidden></p>
+        <label class="field"><span>Your name</span><input name="name" required autocomplete="name"></label>
+        <label class="field"><span>Area or estate</span><input name="city" required autocomplete="address-level2" placeholder="Lekki Phase 1, Maitama"></label>
+        <button class="btn" type="submit">${icon("chat")} Message us on WhatsApp</button>
       </form>
     </section>`;
 }
@@ -337,11 +465,12 @@ function stayView(stay) {
     ? "Check-out has to be after check-in."
     : tooMany
       ? `This home sleeps ${stay.guests}.`
-      : "Caution is refundable after checkout. Nothing is charged in this demo.";
+      : "Caution is refundable after checkout. You pay nothing now: the request goes to the host on WhatsApp.";
   return `<article class="stay-page wrap">
     <div class="stay-top">
       <button type="button" class="text-btn" data-action="nav" data-route="home">← All homes</button>
       <div class="stay-actions">
+        <a class="text-btn" href="${waLink(`${stay.title} in ${stay.city} on Aether Stays: ${location.href.split("#")[0]}#/stay/${stay.id}`)}" target="_blank" rel="noopener">Share<span class="nav-hide-sm"> on WhatsApp</span></a>
         <button type="button" class="text-btn" data-action="copy">Copy link</button>
         <button type="button" class="heart static" data-action="save" data-id="${stay.id}" aria-pressed="${saved}" aria-label="${saved ? "Remove" : "Save"} ${esc(stay.title)}">${icon(saved ? "heartFill" : "heart")}</button>
       </div>
@@ -355,10 +484,10 @@ function stayView(stay) {
     </div>
     <div class="gallery">
       <button type="button" class="gallery-main" data-action="zoom" data-src="${stay.images[0]}">
-        <img src="${stay.images[0]}" alt="${esc(stay.title)}">
+        <img src="${sized(stay.images[0], 1200)}" alt="${esc(stay.title)}" fetchpriority="high">
       </button>
       <div class="gallery-side">
-        ${stay.images.map((src, index) => `<button type="button" class="thumb${index === 0 ? " on" : ""}" data-action="photo" data-src="${src}" aria-label="Photo ${index + 1} of ${stay.images.length}"><img src="${src}" alt=""></button>`).join("")}
+        ${stay.images.map((src, index) => `<button type="button" class="thumb${index === 0 ? " on" : ""}" data-action="photo" data-src="${src}" aria-label="Photo ${index + 1} of ${stay.images.length}"><img src="${sized(src, 400)}" alt="" loading="lazy" decoding="async"></button>`).join("")}
       </div>
     </div>
     <div class="stay-layout">
@@ -397,12 +526,13 @@ function stayView(stay) {
             <button type="button" data-action="guests" data-dir="1" data-scope="stay" aria-label="More guests">+</button>
           </div>
         </div>
-        <button type="button" class="btn full" id="reserve-btn" data-action="reserve" ${pricing && !tooMany ? "" : "disabled"}>Reserve</button>
+        <button type="button" class="btn full" id="reserve-btn" data-action="reserve" ${pricing && !tooMany ? "" : "disabled"}>Request to book</button>
         <p class="note" id="q-note">${esc(note)}</p>
         <div class="quote-row"><span id="q-sub-label">${pricing ? `${money(stay.price)} × ${nightLabel(nights)}` : "Dates"}</span><span id="q-sub">${pricing ? money(pricing.subtotal) : "—"}</span></div>
         <div class="quote-row"><span>Cleaning</span><span id="q-clean">${pricing ? money(pricing.cleaning) : "—"}</span></div>
         <div class="quote-row"><span>Caution, refundable</span><span id="q-fee">${pricing ? money(pricing.caution) : "—"}</span></div>
         <div class="quote-total"><span>Total</span><span id="q-total">${pricing ? money(pricing.total) : "—"}</span></div>
+        <a class="btn ghost full stay-cta" href="${waLink(`Hello Aether Stays, I have a question about ${stay.title} in ${stay.city}.`)}" target="_blank" rel="noopener">${icon("chat")} Ask about this home</a>
       </aside>
     </div>
     <div class="mobile-reserve">
@@ -410,7 +540,7 @@ function stayView(stay) {
         <strong id="mobile-total">${pricing ? money(pricing.total) : "—"}</strong>
         <p class="type-line" id="mobile-nights">${pricing ? nightLabel(nights) : "Add dates"}</p>
       </div>
-      <button type="button" class="btn" id="reserve-mobile" data-action="reserve" ${pricing && !tooMany ? "" : "disabled"}>Reserve</button>
+      <button type="button" class="btn" id="reserve-mobile" data-action="reserve" ${pricing && !tooMany ? "" : "disabled"}>Request to book</button>
     </div>
   </article>`;
 }
@@ -428,16 +558,58 @@ function savedView() {
   </section>`;
 }
 
+function bookingMessage(reservation, stay) {
+  const lines = [
+    "Hello Aether Stays, I would like to book:",
+    `Home: ${stay ? `${stay.title}, ${stay.city}` : "Shortlet"}`,
+    `Dates: ${formatDate(reservation.checkIn, true)} to ${formatDate(reservation.checkOut, true)} (${nightLabel(reservation.nights)})`,
+    `Guests: ${reservation.guests}`,
+    `Total shown: ${money(reservation.total)} (stay ${money(reservation.subtotal)}, cleaning ${money(reservation.cleaning)}, refundable caution ${money(reservation.caution)})`,
+    `Name: ${reservation.name}`,
+    `Phone: ${reservation.phone}`,
+  ];
+  if (reservation.note) lines.push(`Note: ${reservation.note}`);
+  lines.push(`Ref: ${reservation.code}`);
+  return lines.join("\n");
+}
+
+function payBoxHTML() {
+  const { bank, accountName, accountNumber } = SITE.bank;
+  const parts = [];
+  if (accountNumber) {
+    parts.push(`<p><strong>${esc(bank)}</strong> · ${esc(accountNumber)}</p><p class="fine">${esc(accountName)}</p>`);
+  }
+  if (SITE.payLink) {
+    parts.push(`<a class="btn" href="${esc(SITE.payLink)}" target="_blank" rel="noopener">Pay by card</a>`);
+  }
+  if (!parts.length) {
+    return `<div class="pay-box"><p>Payment details are shared in the WhatsApp chat once the host confirms your dates.</p></div>`;
+  }
+  return `<div class="pay-box"><p class="fine">Pay only after the host confirms your dates and the total.</p>${parts.join("")}</div>`;
+}
+
 function confirmView(reservation) {
   const stay = STAYS.find((item) => item.id === reservation.stayId);
   const first = reservation.name.split(" ")[0] || "there";
+  const phone = reservation.phone || reservation.email || "";
+  const link = waLink(bookingMessage({ ...reservation, phone }, stay));
   return `<section class="confirm wrap">
-    <p class="eyebrow">Reservation ${esc(reservation.code)}</p>
-    <h1>You're booked, ${esc(first)}.</h1>
-    <p class="lede">This is a demonstration. No host was contacted and no payment was taken. A copy is not emailed — the details stay on this device until you leave the confirmation.</p>
+    <p class="eyebrow">Request ${esc(reservation.code)}</p>
+    <h1>Almost done, ${esc(first)}.</h1>
+    <p class="lede">Your booking request is ready. Send it on WhatsApp so the host can confirm your dates. Nothing has been paid yet.</p>
     <p class="code">${esc(reservation.code)}</p>
+    <div class="actions">
+      <a class="btn" href="${link}" target="_blank" rel="noopener">${icon("chat")} Send on WhatsApp</a>
+    </div>
+    <ol class="steps">
+      <li><span><strong>Send the message.</strong> WhatsApp opens with your stay already written out. If it did not open, use the button above.</span></li>
+      <li><span><strong>Wait for the host to confirm</strong> your dates and the final total.</span></li>
+      <li><span><strong>Pay the confirmed amount,</strong> only to the account details shared in that chat.</span></li>
+      <li><span><strong>Send guest names and a valid ID</strong> (NIN slip, driver's licence, passport or voter's card) before you arrive, for the gate log.</span></li>
+    </ol>
+    ${payBoxHTML()}
     <article class="confirm-card">
-      ${stay ? `<img src="${stay.images[0]}" alt="${esc(stay.title)}">` : ""}
+      ${stay ? `<img src="${sized(stay.images[0], 720)}" alt="${esc(stay.title)}">` : ""}
       <div class="confirm-stay">
         <h2>${stay ? esc(stay.title) : "Your stay"}</h2>
         <p class="loc">${stay ? `${esc(stay.city)}, ${esc(stay.country)}` : ""}</p>
@@ -447,7 +619,7 @@ function confirmView(reservation) {
         <div class="quote-row"><span>Cleaning</span><span>${money(reservation.cleaning)}</span></div>
         <div class="quote-row"><span>Caution, refundable</span><span>${money(reservation.caution)}</span></div>
         <div class="quote-total"><span>Total</span><span>${money(reservation.total)}</span></div>
-        <p class="fine">Held for ${esc(reservation.name)} · ${esc(reservation.email)}</p>
+        <p class="fine">Request for ${esc(reservation.name)} · ${esc(phone)}</p>
         ${reservation.note ? `<p class="fine">Note: ${esc(reservation.note)}</p>` : ""}
         <div class="actions">
           <button type="button" class="btn" data-action="nav" data-route="home">Browse homes</button>
@@ -485,6 +657,7 @@ function render() {
   app.innerHTML = `<a class="skip" href="#content">Skip to content</a>${header()}<main id="content">${view()}</main>${footer()}`;
   syncTitle();
   syncGuestButtons();
+  document.body.classList.toggle("has-reserve", state.route.name === "stay" && !state.reservation && Boolean(currentStay()));
   const after = state.after;
   state.after = null;
   if (after) {
@@ -536,7 +709,7 @@ function syncQuote() {
     return;
   }
   const pricing = quote(stay, nights);
-  if (note) note.textContent = "Caution is refundable after checkout. Nothing is charged in this demo.";
+  if (note) note.textContent = "Caution is refundable after checkout. You pay nothing now: the request goes to the host on WhatsApp.";
   buttons.forEach((button) => { if (button) button.disabled = false; });
   text("q-sub-label", `${money(stay.price)} × ${nightLabel(nights)}`);
   text("q-sub", money(pricing.subtotal));
@@ -554,7 +727,7 @@ function text(id, value) {
 
 function clearReservation() {
   state.reservation = null;
-  sessionStorage.removeItem("aether-reservation");
+  store("session", "remove", "aether-reservation");
 }
 
 function navigate(name, id) {
@@ -581,7 +754,7 @@ function toggleSaved(id) {
   const index = state.saved.indexOf(id);
   if (index >= 0) state.saved.splice(index, 1);
   else state.saved.unshift(id);
-  localStorage.setItem("aether-saved", JSON.stringify(state.saved));
+  store("local", "set", "aether-saved", JSON.stringify(state.saved));
   const on = state.saved.includes(id);
   document.querySelectorAll(`[data-action="save"][data-id="${CSS.escape(id)}"]`).forEach((button) => {
     button.setAttribute("aria-pressed", on ? "true" : "false");
@@ -609,6 +782,7 @@ function resetFilters() {
   const nextDates = defaultDates();
   state.search = { where: "", checkIn: nextDates.checkIn, checkOut: nextDates.checkOut, guests: 2 };
   state.kind = "All";
+  state.musts = [];
   state.maxPrice = PRICE_MAX;
   state.sort = "featured";
   state.after = "results";
@@ -663,10 +837,10 @@ function openDialog(stay) {
           <label class="field"><span>First name</span><input id="book-first" name="first" required autocomplete="given-name"></label>
           <label class="field"><span>Last name</span><input name="last" required autocomplete="family-name"></label>
         </div>
-        <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
+        <label class="field"><span>WhatsApp number</span><input name="phone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="0803 123 4567" oninput="this.setCustomValidity('')"></label>
         <label class="field"><span>Note for the host</span><textarea name="note" maxlength="400" placeholder="Arrival time, a celebration, a quiet preference"></textarea></label>
-        <p class="fine">Demonstration only. Caution would be returned after checkout. Nothing is collected here.</p>
-        <div class="dialog-actions"><button class="btn full" type="submit">Confirm reservation</button></div>
+        <p class="fine">Nothing is charged now. This opens WhatsApp with your request. The host confirms your dates, then shares payment details. Caution is returned after checkout.</p>
+        <div class="dialog-actions"><button class="btn full" type="submit">${icon("chat")} Send request on WhatsApp</button></div>
       </form>
     </div>
   </div>`);
@@ -703,60 +877,53 @@ function submitBooking(form) {
   if (!stay) return;
   const nights = nightsBetween(state.search.checkIn, state.search.checkOut);
   if (nights < 1 || state.search.guests > stay.guests) return;
-  const button = form.querySelector('[type="submit"]');
-  button.disabled = true;
-  button.textContent = "Reserving…";
   const data = new FormData(form);
-  const details = {
-    first: String(data.get("first") || "").trim(),
-    last: String(data.get("last") || "").trim(),
-    email: String(data.get("email") || "").trim(),
+  const phoneInput = form.querySelector('[name="phone"]');
+  const phone = String(data.get("phone") || "").trim();
+  if (!isNgPhone(phone)) {
+    phoneInput.setCustomValidity("Enter a Nigerian number, such as 0803 123 4567 or +234 803 123 4567.");
+    phoneInput.reportValidity();
+    return;
+  }
+  phoneInput.setCustomValidity("");
+  const pricing = quote(stay, nights);
+  const reservation = {
+    code: makeCode(),
+    stayId: stay.id,
+    checkIn: state.search.checkIn,
+    checkOut: state.search.checkOut,
+    guests: state.search.guests,
+    name: `${String(data.get("first") || "").trim()} ${String(data.get("last") || "").trim()}`.trim(),
+    phone,
     note: String(data.get("note") || "").trim(),
+    nights,
+    subtotal: pricing.subtotal,
+    cleaning: pricing.cleaning,
+    caution: pricing.caution,
+    total: pricing.total,
   };
-  const token = ++bookToken;
-  const stayId = stay.id;
-  window.setTimeout(() => {
-    if (token !== bookToken) return;
-    const live = STAYS.find((item) => item.id === stayId);
-    if (!live) return;
-    const pricing = quote(live, nights);
-    state.reservation = {
-      code: makeCode(),
-      stayId: live.id,
-      checkIn: state.search.checkIn,
-      checkOut: state.search.checkOut,
-      guests: state.search.guests,
-      name: `${details.first} ${details.last}`.trim(),
-      email: details.email,
-      note: details.note,
-      nights,
-      subtotal: pricing.subtotal,
-      cleaning: pricing.cleaning,
-      caution: pricing.caution,
-      total: pricing.total,
-    };
-    sessionStorage.setItem("aether-reservation", JSON.stringify(state.reservation));
-    closeDialog();
-    render();
-  }, 680);
+  // Open WhatsApp straight from the tap, because browsers block pop-ups that open later.
+  window.open(waLink(bookingMessage(reservation, stay)), "_blank", "noopener");
+  state.reservation = reservation;
+  store("session", "set", "aether-reservation", JSON.stringify(reservation));
+  closeDialog();
+  render();
 }
 
 function makeCode() {
   const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   const letter = letters[Math.floor(Math.random() * letters.length)];
   const num = Math.floor(1000 + Math.random() * 9000);
-  return `AE–${letter}${num}`;
+  return `AE-${letter}${num}`;
 }
 
 function submitHost(form) {
   const data = new FormData(form);
   const name = String(data.get("name") || "").trim();
-  const email = String(data.get("email") || "").trim();
   const city = String(data.get("city") || "").trim();
-  const message = form.querySelector(".host-msg");
+  const text = `Hello Aether Stays, I am ${name} and I have a shortlet in ${city}. I would like to know how to list it.`;
+  window.open(waLink(text), "_blank", "noopener");
   form.reset();
-  message.hidden = false;
-  message.textContent = `Thank you, ${name}. Hosting is not open yet — we will write to ${email}${city ? ` about ${city}` : ""}.`;
 }
 
 document.addEventListener("click", (event) => {
@@ -798,6 +965,17 @@ document.addEventListener("click", (event) => {
     updateResults();
     return;
   }
+  if (action === "must") {
+    const id = el.dataset.must;
+    state.musts = state.musts.includes(id) ? state.musts.filter((item) => item !== id) : [...state.musts, id];
+    el.setAttribute("aria-pressed", state.musts.includes(id) ? "true" : "false");
+    updateResults();
+    return;
+  }
+  if (action === "browse") {
+    document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
   if (action === "suggest") {
     state.search.where = el.dataset.where;
     const input = document.querySelector('.search [data-field="where"]');
@@ -812,7 +990,7 @@ document.addEventListener("click", (event) => {
   }
   if (action === "photo") {
     const main = document.querySelector(".gallery-main img");
-    if (main) main.src = el.dataset.src;
+    if (main) main.src = sized(el.dataset.src, 1200);
     const zoom = document.querySelector(".gallery-main");
     if (zoom) zoom.dataset.src = el.dataset.src;
     document.querySelectorAll(".thumb").forEach((thumb) => thumb.classList.toggle("on", thumb === el));
@@ -912,6 +1090,23 @@ document.addEventListener("keydown", (event) => {
   }
   if (document.querySelector(".dialog-back")) closeDialog();
 });
+
+// A missing monogram falls back to text initials. A dead photo link falls back to a plain tile.
+document.addEventListener(
+  "error",
+  (event) => {
+    const el = event.target;
+    if (!(el instanceof HTMLImageElement)) return;
+    if (el.classList.contains("mark-img")) {
+      el.replaceWith(Object.assign(document.createElement("span"), { className: "mark-fallback", textContent: "AS" }));
+      return;
+    }
+    if (el.dataset.fallback) return;
+    el.dataset.fallback = "1";
+    el.src = PLACEHOLDER;
+  },
+  true
+);
 
 window.addEventListener("hashchange", () => {
   state.route = parseRoute();
