@@ -4,6 +4,7 @@ const PLACES = ["Lekki", "Ikoyi", "Victoria Island", "Oniru", "Banana Island", "
 const HERO =
   "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1800&q=75";
 const PRICE_MAX = 350000;
+const MAX_NIGHTS = 30;
 
 // Edit this block to make the site yours.
 const SITE = {
@@ -58,13 +59,40 @@ function sized(url, width) {
   return url.replace(/([?&])w=\d+/, `$1w=${width}`);
 }
 
+const THEME_KEY = "aether-theme";
+const systemDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+function effectiveTheme() {
+  const set = document.documentElement.getAttribute("data-theme");
+  if (set === "light" || set === "dark") return set;
+  return systemDark && systemDark.matches ? "dark" : "light";
+}
+
+function syncThemeButton() {
+  const button = document.querySelector(".theme-toggle");
+  if (!button) return;
+  const mode = effectiveTheme();
+  button.dataset.mode = mode;
+  button.setAttribute("aria-label", mode === "dark" ? "Switch to light mode" : "Switch to dark mode");
+  button.setAttribute("title", mode === "dark" ? "Switch to light mode" : "Switch to dark mode");
+}
+
+function toggleTheme() {
+  const next = effectiveTheme() === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  store("local", "set", THEME_KEY, next);
+  syncThemeButton();
+}
+
+if (systemDark && systemDark.addEventListener) systemDark.addEventListener("change", syncThemeButton);
+
 function waLink(text) {
   const base = `https://wa.me/${SITE.whatsapp}`;
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
 
 function isNgPhone(value) {
-  return /^(\+?234|0)[789][01]\d{8}$/.test(String(value).replace(/[\s-]/g, ""));
+  return /^(?:(?:\+?234)0?|0)[789][01]\d{8}$/.test(String(value).replace(/[\s-]/g, ""));
 }
 
 function esc(value) {
@@ -159,7 +187,9 @@ function icon(name) {
   if (name === "close") return `<svg ${stroke}><path d="M6 6l12 12M18 6 6 18"/></svg>`;
   if (name === "bolt") return `<svg ${stroke} width="14" height="14"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>`;
   if (name === "wifi") return `<svg ${stroke} width="14" height="14"><path d="M3 9.5a14 14 0 0 1 18 0M6 13a9.5 9.5 0 0 1 12 0M9.2 16.4a5 5 0 0 1 5.6 0"/><circle cx="12" cy="19.4" r="0.6"/></svg>`;
-  if (name === "chat") return `<svg ${stroke}><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.7-5A8.5 8.5 0 1 1 21 11.5z"/></svg>`;
+  if (name === "whatsapp") return `<svg class="wa-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>`;
+  if (name === "sun") return `<svg ${stroke} class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>`;
+  if (name === "moon") return `<svg ${stroke} class="moon"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>`;
   return "";
 }
 
@@ -185,7 +215,11 @@ function loadReservation() {
 
 function parseRoute() {
   const hash = location.hash.replace(/^#/, "") || "/";
-  if (hash.startsWith("/stay/")) return { name: "stay", id: decodeURIComponent(hash.slice(6)) };
+  if (hash.startsWith("/stay/")) {
+    let id = hash.slice(6);
+    try { id = decodeURIComponent(id); } catch { /* keep the raw text; it will not match a home */ }
+    return { name: "stay", id };
+  }
   if (hash === "/saved") return { name: "saved" };
   return { name: "home" };
 }
@@ -288,7 +322,7 @@ function emptyHTML() {
     <h2>${title}</h2>
     <p>Try Lekki, Ikoyi, Abuja, or a size such as 2 bedroom, or clear the filters. Can't find it? Tell us what you need on WhatsApp.</p>
     <button type="button" class="btn" data-action="reset">Clear filters</button>
-    <a class="btn ghost" href="${waLink("Hello Aether Stays, I could not find a shortlet that fits. Here is what I need:")}" target="_blank" rel="noopener">${icon("chat")} Ask on WhatsApp</a>
+    <a class="btn ghost" href="${waLink("Hello Aether Stays, I could not find a shortlet that fits. Here is what I need:")}" target="_blank" rel="noopener">${icon("whatsapp")} Ask on WhatsApp</a>
   </div>`;
 }
 
@@ -316,6 +350,7 @@ function header() {
           Saved <span class="count" data-saved-count>${state.saved.length}</span>
         </button>
         <a class="nav-cta" href="${waLink("Hello Aether Stays, I would like to book a shortlet.")}" target="_blank" rel="noopener">Book now</a>
+        <button type="button" class="theme-toggle" data-action="theme" data-mode="${effectiveTheme()}" aria-label="${effectiveTheme() === "dark" ? "Switch to light mode" : "Switch to dark mode"}" title="${effectiveTheme() === "dark" ? "Switch to light mode" : "Switch to dark mode"}">${icon("sun")}${icon("moon")}</button>
       </nav>
     </div>
   </header>`;
@@ -344,7 +379,7 @@ function footer() {
       </div>
     </div>
   </footer>
-  <a class="wa-float" href="${waLink("Hello Aether Stays, I have a question about a shortlet.")}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">${icon("chat")}<span>WhatsApp</span></a>`;
+  <a class="wa-float" href="${waLink("Hello Aether Stays, I have a question about a shortlet.")}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">${icon("whatsapp")}<span>WhatsApp</span></a>`;
 }
 
 function homeView() {
@@ -359,13 +394,13 @@ function homeView() {
         <p class="lede">Furnished shortlets with the nightly rate in naira, cleaning, and refundable caution shown before you reserve. Every home says how its light and wifi work, so there are no surprises at the gate.</p>
         <div class="hero-actions">
           <button type="button" class="btn" data-action="browse">Browse homes</button>
-          <a class="btn ghost" href="${waLink("Hello Aether Stays, I would like help choosing a shortlet.")}" target="_blank" rel="noopener">${icon("chat")} Ask on WhatsApp</a>
+          <a class="btn ghost" href="${waLink("Hello Aether Stays, I would like help choosing a shortlet.")}" target="_blank" rel="noopener">${icon("whatsapp")} Ask on WhatsApp</a>
         </div>
         <ul class="trust">
           <li>${icon("check")} Naira pricing</li>
           <li>${icon("bolt")} Power and wifi listed</li>
           <li>${icon("check")} Refundable caution</li>
-          <li>${icon("chat")} Book on WhatsApp</li>
+          <li>${icon("whatsapp")} Book on WhatsApp</li>
         </ul>
       </div>
       <figure class="hero-photo">
@@ -452,7 +487,7 @@ function homeView() {
       <form class="host-form" data-form="host">
         <label class="field"><span>Your name</span><input name="name" required autocomplete="name"></label>
         <label class="field"><span>Area or estate</span><input name="city" required autocomplete="address-level2" placeholder="Lekki Phase 1, Maitama"></label>
-        <button class="btn" type="submit">${icon("chat")} Message us on WhatsApp</button>
+        <button class="btn" type="submit">${icon("whatsapp")} Message us on WhatsApp</button>
       </form>
     </section>`;
 }
@@ -485,7 +520,7 @@ function stayView(stay) {
       <p class="stats">${unit(stay.guests, "guest", "guests")} <span>·</span> ${unit(stay.bedrooms, "bedroom", "bedrooms")} <span>·</span> ${unit(stay.beds, "bed", "beds")} <span>·</span> ${unit(stay.baths, "bath", "baths")}</p>
     </div>
     <div class="gallery">
-      <button type="button" class="gallery-main" data-action="zoom" data-src="${stay.images[0]}">
+      <button type="button" class="gallery-main" data-action="zoom" data-src="${stay.images[0]}" aria-label="Open larger photo of ${esc(stay.title)}">
         <img src="${sized(stay.images[0], 1200)}" alt="${esc(stay.title)}" fetchpriority="high">
       </button>
       <div class="gallery-side">
@@ -534,7 +569,7 @@ function stayView(stay) {
         <div class="quote-row"><span>Cleaning</span><span id="q-clean">${pricing ? money(pricing.cleaning) : "—"}</span></div>
         <div class="quote-row"><span>Caution, refundable</span><span id="q-fee">${pricing ? money(pricing.caution) : "—"}</span></div>
         <div class="quote-total"><span>Total</span><span id="q-total">${pricing ? money(pricing.total) : "—"}</span></div>
-        <a class="btn ghost full stay-cta" href="${waLink(`Hello Aether Stays, I have a question about ${stay.title} in ${stay.city}.`)}" target="_blank" rel="noopener">${icon("chat")} Ask about this home</a>
+        <a class="btn ghost full stay-cta" href="${waLink(`Hello Aether Stays, I have a question about ${stay.title} in ${stay.city}.`)}" target="_blank" rel="noopener">${icon("whatsapp")} Ask about this home</a>
       </aside>
     </div>
     <div class="mobile-reserve">
@@ -601,7 +636,7 @@ function confirmView(reservation) {
     <p class="lede">Your booking request is ready. Send it on WhatsApp so the host can confirm your dates. Nothing has been paid yet.</p>
     <p class="code">${esc(reservation.code)}</p>
     <div class="actions">
-      <a class="btn" href="${link}" target="_blank" rel="noopener">${icon("chat")} Send on WhatsApp</a>
+      <a class="btn" href="${link}" target="_blank" rel="noopener">${icon("whatsapp")} Send on WhatsApp</a>
     </div>
     <ol class="steps">
       <li><span><strong>Send the message.</strong> WhatsApp opens with your stay already written out. If it did not open, use the button above.</span></li>
@@ -745,11 +780,25 @@ function navigate(name, id) {
   location.hash = hash;
 }
 
+let lastFocus = null;
+
+function rememberFocus() {
+  const active = document.activeElement;
+  if (active && active !== document.body) lastFocus = active;
+}
+
+function restoreFocus() {
+  const target = lastFocus;
+  lastFocus = null;
+  if (target && target.isConnected && typeof target.focus === "function") target.focus();
+}
+
 function closeOverlays() {
   bookToken += 1;
   document.querySelector(".dialog-back")?.remove();
   document.querySelector(".lightbox")?.remove();
   document.body.classList.remove("lock");
+  lastFocus = null;
 }
 
 function toggleSaved(id) {
@@ -792,17 +841,26 @@ function resetFilters() {
 }
 
 function applyDates(field, value) {
-  if (field === "checkIn") state.search.checkIn = value;
-  if (field === "checkOut") state.search.checkOut = value;
-  if (state.search.checkOut <= state.search.checkIn) {
-    state.search.checkOut = addDays(state.search.checkIn, 1);
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(parseISO(value));
+  if (valid) {
+    const today = toISO(new Date());
+    if (field === "checkIn") state.search.checkIn = value < today ? today : value;
+    if (field === "checkOut") state.search.checkOut = value;
+    if (state.search.checkOut <= state.search.checkIn) {
+      state.search.checkOut = addDays(state.search.checkIn, 1);
+    }
+    if (nightsBetween(state.search.checkIn, state.search.checkOut) > MAX_NIGHTS) {
+      state.search.checkOut = addDays(state.search.checkIn, MAX_NIGHTS);
+    }
   }
+  // An empty or invalid entry keeps the last good dates and puts them back in the boxes.
   document.querySelectorAll('[data-field="checkIn"]').forEach((input) => {
     input.value = state.search.checkIn;
   });
   document.querySelectorAll('[data-field="checkOut"]').forEach((input) => {
     input.value = state.search.checkOut;
     input.min = addDays(state.search.checkIn, 1);
+    input.max = addDays(state.search.checkIn, MAX_NIGHTS);
   });
   updateResults();
   syncQuote();
@@ -822,6 +880,7 @@ function tryReserve() {
 
 function openDialog(stay) {
   if (document.querySelector(".dialog-back")) return;
+  rememberFocus();
   const nights = nightsBetween(state.search.checkIn, state.search.checkOut);
   const pricing = quote(stay, nights);
   document.body.insertAdjacentHTML("beforeend", `<div class="dialog-back" data-action="close-dialog">
@@ -842,7 +901,7 @@ function openDialog(stay) {
         <label class="field"><span>WhatsApp number</span><input name="phone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="0803 123 4567" oninput="this.setCustomValidity('')"></label>
         <label class="field"><span>Note for the host</span><textarea name="note" maxlength="400" placeholder="Arrival time, a celebration, a quiet preference"></textarea></label>
         <p class="fine">Nothing is charged now. This opens WhatsApp with your request. The host confirms your dates, then shares payment details. Caution is returned after checkout.</p>
-        <div class="dialog-actions"><button class="btn full" type="submit">${icon("chat")} Send request on WhatsApp</button></div>
+        <div class="dialog-actions"><button class="btn full" type="submit">${icon("whatsapp")} Send request on WhatsApp</button></div>
       </form>
     </div>
   </div>`);
@@ -854,20 +913,24 @@ function closeDialog() {
   bookToken += 1;
   document.querySelector(".dialog-back")?.remove();
   if (!document.querySelector(".lightbox")) document.body.classList.remove("lock");
+  restoreFocus();
 }
 
 function openLightbox(src, alt) {
   document.querySelector(".lightbox")?.remove();
+  rememberFocus();
   document.body.insertAdjacentHTML("beforeend", `<div class="lightbox" data-action="close-light">
     <button type="button" class="icon-close" data-action="close-light-btn" aria-label="Close photo">${icon("close")}</button>
     <img src="${src}" alt="${esc(alt)}">
   </div>`);
   document.body.classList.add("lock");
+  document.querySelector(".lightbox .icon-close")?.focus();
 }
 
 function closeLightbox() {
   document.querySelector(".lightbox")?.remove();
   if (!document.querySelector(".dialog-back")) document.body.classList.remove("lock");
+  restoreFocus();
 }
 
 function submitBooking(form) {
@@ -933,6 +996,10 @@ document.addEventListener("click", (event) => {
   if (!el) return;
   const action = el.dataset.action;
   if (action === "noop") return;
+  if (action === "theme") {
+    toggleTheme();
+    return;
+  }
   if (action === "nav") {
     if (el.dataset.scroll) state.after = el.dataset.scroll;
     navigate(el.dataset.route, el.dataset.id);
@@ -1023,11 +1090,16 @@ document.addEventListener("click", (event) => {
     const stay = currentStay();
     if (!stay) return;
     const url = `${location.href.split("#")[0]}#/stay/${stay.id}`;
-    navigator.clipboard?.writeText(url).then(() => {
+    const done = () => {
       const previous = el.textContent;
       el.textContent = "Copied";
       window.setTimeout(() => { el.textContent = previous; }, 1200);
-    }).catch(() => {});
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(() => window.prompt("Copy this link", url));
+    } else {
+      window.prompt("Copy this link", url);
+    }
   }
 });
 
@@ -1085,6 +1157,26 @@ document.addEventListener("submit", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Tab") {
+    const layer = document.querySelector(".lightbox") || document.querySelector(".dialog");
+    if (layer) {
+      const items = [...layer.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((node) => !node.disabled && node.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!layer.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    return;
+  }
   if (event.key !== "Escape") return;
   if (document.querySelector(".lightbox")) {
     closeLightbox();

@@ -18,7 +18,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --paper: #141210;
     --paper-2: #241f1b;
     --ink: #f4efe6;
@@ -33,6 +33,21 @@
     --shadow: 0 24px 50px rgba(0, 0, 0, 0.38);
     color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+  --paper: #141210;
+  --paper-2: #241f1b;
+  --ink: #f4efe6;
+  --ink-soft: #c3b8ab;
+  --line: rgba(244, 239, 230, 0.14);
+  --card: #1c1916;
+  --accent: #d4b483;
+  --accent-deep: #c8a45c;
+  --accent-text: #d9bd85;
+  --night: #1b232b;
+  --gold: #d4b483;
+  --shadow: 0 24px 50px rgba(0, 0, 0, 0.38);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -551,7 +566,7 @@ select.sort { border-radius: 999px; }
 .stay-title h1 { font-size: clamp(2.6rem, 5vw, 4.6rem); max-width: 16ch; }
 .loc { color: var(--ink-soft); margin-top: 8px; }
 .stats { justify-content: flex-start; gap: 0; margin-top: 8px; color: var(--ink-soft); }
-.stats span { margin: 0 8px; color: var(--gold); }
+.stats span { margin: 0 8px; color: var(--accent-text); }
 
 .gallery {
   margin-top: 18px;
@@ -868,13 +883,14 @@ a.btn { text-decoration: none; }
   gap: 8px;
   padding: 12px 16px;
   border-radius: 999px;
-  background: #25d366;
-  color: #072814;
+  background: #0b7a43;
+  color: #ffffff;
   font-weight: 600;
   text-decoration: none;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
 }
-.wa-float:hover { background: #3fe07e; }
+.wa-float:hover { background: #09653a; }
+.wa-float svg { width: 22px; height: 22px; }
 body.has-reserve .wa-float { bottom: 92px; }
 
 .steps {
@@ -924,9 +940,11 @@ body.has-reserve .wa-float { bottom: 92px; }
 }
 
 @media (prefers-color-scheme: dark) {
-  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #171c22; }
-  .host-band { border: 1px solid var(--line); }
+  :root:not([data-theme="light"]) .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #171c22; }
+  :root:not([data-theme="light"]) .host-band { border: 1px solid var(--line); }
 }
+:root[data-theme="dark"] .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #171c22; }
+:root[data-theme="dark"] .host-band { border: 1px solid var(--line); }
 
 .date-row .field { min-width: 0; }
 .date-row .field input { min-width: 0; }
@@ -991,3 +1009,47 @@ body.has-reserve .wa-float { bottom: 92px; }
 }
 
 .hero-band .search { color: var(--ink); }
+
+/* WhatsApp glyph */
+.wa-icon { color: #128c7e; flex: none; }
+.btn:not(.ghost) .wa-icon, .wa-float .wa-icon { color: inherit; }
+.hero-band .wa-icon, .site-header .wa-icon, .site-footer .wa-icon { color: #25d366; }
+.hero-band .btn:not(.ghost) .wa-icon { color: inherit; }
+:root[data-theme="dark"] .wa-icon { color: #25d366; }
+:root[data-theme="dark"] .btn:not(.ghost) .wa-icon, :root[data-theme="dark"] .wa-float .wa-icon { color: inherit; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .wa-icon { color: #25d366; }
+  :root:not([data-theme="light"]) .btn:not(.ghost) .wa-icon, :root:not([data-theme="light"]) .wa-float .wa-icon { color: inherit; }
+}
+
+/* Theme toggle */
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-left: 4px;
+  border: 1px solid rgba(217, 189, 133, 0.35);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--gold-soft);
+}
+.theme-toggle:hover { background: rgba(255, 255, 255, 0.1); }
+.theme-toggle .moon { display: none; }
+.theme-toggle[data-mode="light"] .sun { display: none; }
+.theme-toggle[data-mode="light"] .moon { display: block; }
+
+/* The heart sits on a light chip in both themes */
+.heart { color: #171c22; }
+.heart[aria-pressed="true"] { color: #9a3b1c; }
+
+/* Keep the last lines of the page clear of the fixed mobile reserve bar */
+@media (max-width: 860px) {
+  body.has-reserve .site-footer { padding-bottom: 120px; }
+}
+
+.nav-cta { min-height: 36px; display: inline-flex; align-items: center; }
+@media (max-width: 680px) {
+  .stepper button { width: 36px; height: 36px; }
+  .theme-toggle { width: 40px; height: 40px; }
+}
