@@ -15,7 +15,14 @@ const SITE = {
   bank: { bank: "", accountName: "", accountNumber: "" },
   // Optional card payment link (Paystack or Flutterwave payment page). Leave blank to hide.
   payLink: "",
-  sampleNote: "Listings, hosts and reviews shown here are sample content.",
+  sampleNote: "Listings, hosts, reviews and prices shown here are sample content.",
+  // This is a portfolio project. Set demo to false to remove the demo labels once it is a real business.
+  demo: true,
+  builder: {
+    name: "Aether Timi",
+    portfolio: "https://aether-timi-portfolio.vercel.app",
+    source: "https://github.com/aethertimi-ctrl/Aether-Shortlets",
+  },
 };
 
 // "Must have" filters. Nigerian guests ask about power and wifi first, so they sit next to the price filter.
@@ -88,7 +95,8 @@ if (systemDark && systemDark.addEventListener) systemDark.addEventListener("chan
 
 function waLink(text) {
   const base = `https://wa.me/${SITE.whatsapp}`;
-  return text ? `${base}?text=${encodeURIComponent(text)}` : base;
+  const tag = SITE.demo ? "[Aether Stays demo] " : "";
+  return text || tag ? `${base}?text=${encodeURIComponent(tag + (text || ""))}` : base;
 }
 
 function isNgPhone(value) {
@@ -330,6 +338,14 @@ function markHTML() {
   return `<span class="mark"><img class="mark-img" src="assets/monogram-small.svg" alt="" width="88" height="88"></span>`;
 }
 
+function demoBar() {
+  if (!SITE.demo) return "";
+  return `<div class="demo-bar" role="note">
+    <p><strong>Portfolio demo</strong> by ${esc(SITE.builder.name)}. Listings are sample content, nothing here is bookable.</p>
+    <p class="demo-links"><a href="${esc(SITE.builder.portfolio)}" target="_blank" rel="noopener">See my portfolio</a><a href="${waLink("Hi, I saw your Aether Stays demo and would like a website like this.")}" target="_blank" rel="noopener">Want a site like this?</a></p>
+  </div>`;
+}
+
 function header() {
   const onHome = state.route.name === "home" && !state.reservation;
   const onSaved = state.route.name === "saved" && !state.reservation;
@@ -374,8 +390,10 @@ function footer() {
         <button type="button" data-action="nav" data-route="home" data-scroll="host">List a home</button>
       </div>
       <div>
-        <a href="${waLink("Hello Aether Stays,")}" target="_blank" rel="noopener">Chat on WhatsApp</a>
-        <p class="fine">Booking requests go to WhatsApp. Saved homes stay in this browser only.</p>
+        <a href="${waLink("Hello Aether Stays,")}" target="_blank" rel="noopener">${icon("whatsapp")} Chat on WhatsApp</a>
+        ${SITE.demo ? `<a href="${esc(SITE.builder.portfolio)}" target="_blank" rel="noopener">Built by ${esc(SITE.builder.name)}</a>
+        <a href="${esc(SITE.builder.source)}" target="_blank" rel="noopener">View the source code</a>` : ""}
+        <p class="fine">${SITE.demo ? "Booking requests open a WhatsApp chat with the developer." : "Booking requests go to WhatsApp."} Saved homes stay in this browser only.</p>
       </div>
     </div>
   </footer>
@@ -428,7 +446,7 @@ function homeView() {
     </div>
     <section class="catalog wrap">
       <div class="section-head">
-        <h2>Shortlets open on these dates.</h2>
+        <h2>Our homes in Lagos and Abuja.</h2>
         <p id="date-summary">${esc(dateSummary())}</p>
       </div>
       <div class="toolbar">
@@ -457,6 +475,10 @@ function homeView() {
     <section class="faq wrap" id="faq">
       <p class="eyebrow">Before you book</p>
       <h2>Questions guests ask first.</h2>
+      ${SITE.demo ? `<details open>
+        <summary>Is this a real booking site?</summary>
+        <p>No. Aether Stays is a portfolio project by ${esc(SITE.builder.name)}, built to show a Nigeria-ready booking flow. The homes, hosts, reviews and prices are sample content, and no real stay can be booked. Tapping a booking button opens a WhatsApp chat with the developer.</p>
+      </details>` : ""}
       <details>
         <summary>How do I book and pay?</summary>
         <p>Pick your dates, tap Reserve, and send the request. It opens WhatsApp with your stay already written out. The host confirms the dates and shares payment details. Pay only to the account details confirmed in that chat.</p>
@@ -482,7 +504,7 @@ function homeView() {
       <div class="host-copy">
         <p class="eyebrow">For hosts</p>
         <h2>Have a shortlet in Lekki or Abuja?</h2>
-        <p>Tell us about your flat on WhatsApp: the area, the number of bedrooms, and how your light works.</p>
+        <p>${SITE.demo ? "Demo form: it opens a WhatsApp chat with the developer." : "Tell us about your flat on WhatsApp: the area, the number of bedrooms, and how your light works."}</p>
       </div>
       <form class="host-form" data-form="host">
         <label class="field"><span>Your name</span><input name="name" required autocomplete="name"></label>
@@ -502,7 +524,7 @@ function stayView(stay) {
     ? "Check-out has to be after check-in."
     : tooMany
       ? `This home sleeps ${stay.guests}.`
-      : "Caution is refundable after checkout. You pay nothing now: the request goes to the host on WhatsApp.";
+      : (SITE.demo ? "Demo: nothing is booked or charged. The request opens WhatsApp with the developer." : "Caution is refundable after checkout. You pay nothing now: the request goes to the host on WhatsApp.");
   return `<article class="stay-page wrap">
     <div class="stay-top">
       <button type="button" class="text-btn" data-action="nav" data-route="home">← All homes</button>
@@ -620,7 +642,7 @@ function payBoxHTML() {
     parts.push(`<a class="btn" href="${esc(SITE.payLink)}" target="_blank" rel="noopener">Pay by card</a>`);
   }
   if (!parts.length) {
-    return `<div class="pay-box"><p>Payment details are shared in the WhatsApp chat once the host confirms your dates.</p></div>`;
+    return `<div class="pay-box"><p>${SITE.demo ? "Demo only: no payment details are shown and nothing is charged." : "Payment details are shared in the WhatsApp chat once the host confirms your dates."}</p></div>`;
   }
   return `<div class="pay-box"><p class="fine">Pay only after the host confirms your dates and the total.</p>${parts.join("")}</div>`;
 }
@@ -633,7 +655,7 @@ function confirmView(reservation) {
   return `<section class="confirm wrap">
     <p class="eyebrow">Request ${esc(reservation.code)}</p>
     <h1>Almost done, ${esc(first)}.</h1>
-    <p class="lede">Your booking request is ready. Send it on WhatsApp so the host can confirm your dates. Nothing has been paid yet.</p>
+    <p class="lede">${SITE.demo ? "This is a portfolio demo, so no real stay is booked and no payment is taken. Sending the message opens a WhatsApp chat with the developer." : "Your booking request is ready. Send it on WhatsApp so the host can confirm your dates. Nothing has been paid yet."}</p>
     <p class="code">${esc(reservation.code)}</p>
     <div class="actions">
       <a class="btn" href="${link}" target="_blank" rel="noopener">${icon("whatsapp")} Send on WhatsApp</a>
@@ -691,7 +713,7 @@ function syncTitle() {
 }
 
 function render() {
-  app.innerHTML = `<a class="skip" href="#content">Skip to content</a>${header()}<main id="content">${view()}</main>${footer()}`;
+  app.innerHTML = `<a class="skip" href="#content">Skip to content</a>${demoBar()}${header()}<main id="content">${view()}</main>${footer()}`;
   syncTitle();
   syncGuestButtons();
   document.body.classList.toggle("has-reserve", state.route.name === "stay" && !state.reservation && Boolean(currentStay()));
@@ -746,7 +768,7 @@ function syncQuote() {
     return;
   }
   const pricing = quote(stay, nights);
-  if (note) note.textContent = "Caution is refundable after checkout. You pay nothing now: the request goes to the host on WhatsApp.";
+  if (note) note.textContent = (SITE.demo ? "Demo: nothing is booked or charged. The request opens WhatsApp with the developer." : "Caution is refundable after checkout. You pay nothing now: the request goes to the host on WhatsApp.");
   buttons.forEach((button) => { if (button) button.disabled = false; });
   text("q-sub-label", `${money(stay.price)} × ${nightLabel(nights)}`);
   text("q-sub", money(pricing.subtotal));
@@ -900,7 +922,7 @@ function openDialog(stay) {
         </div>
         <label class="field"><span>WhatsApp number</span><input name="phone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="0803 123 4567" oninput="this.setCustomValidity('')"></label>
         <label class="field"><span>Note for the host</span><textarea name="note" maxlength="400" placeholder="Arrival time, a celebration, a quiet preference"></textarea></label>
-        <p class="fine">Nothing is charged now. This opens WhatsApp with your request. The host confirms your dates, then shares payment details. Caution is returned after checkout.</p>
+        <p class="fine">${SITE.demo ? "Portfolio demo: nothing is booked or charged. This opens WhatsApp with a message to the developer, so you can see how the flow works." : "Nothing is charged now. This opens WhatsApp with your request. The host confirms your dates, then shares payment details. Caution is returned after checkout."}</p>
         <div class="dialog-actions"><button class="btn full" type="submit">${icon("whatsapp")} Send request on WhatsApp</button></div>
       </form>
     </div>

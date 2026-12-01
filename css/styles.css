@@ -1053,3 +1053,26 @@ body.has-reserve .wa-float { bottom: 92px; }
   .stepper button { width: 36px; height: 36px; }
   .theme-toggle { width: 40px; height: 40px; }
 }
+
+/* Portfolio demo bar */
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 8px 20px;
+  background: #0e1115;
+  color: #cfc6b6;
+  font-size: 0.84rem;
+  text-align: center;
+}
+.demo-bar p { margin: 0; }
+.demo-bar strong { color: var(--gold-soft); font-weight: 600; }
+.demo-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
+.demo-bar a { color: #f1ebe0; text-underline-offset: 3px; }
+.demo-bar a:hover { color: var(--gold-soft); }
+.site-footer .footer-grid a { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 680px) {
+  .demo-bar { font-size: 0.78rem; padding: 7px 14px; }
+}
