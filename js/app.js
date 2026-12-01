@@ -293,7 +293,7 @@ function emptyHTML() {
 }
 
 function markHTML() {
-  return `<span class="mark"><img class="mark-img" src="assets/monogram.png" alt="" width="88" height="88"></span>`;
+  return `<span class="mark"><img class="mark-img" src="assets/monogram-small.svg" alt="" width="88" height="88"></span>`;
 }
 
 function header() {
@@ -351,7 +351,8 @@ function homeView() {
   const today = toISO(new Date());
   const nights = nightsBetween(state.search.checkIn, state.search.checkOut);
   const list = filtered();
-  return `<section class="hero wrap">
+  return `<div class="hero-band"><img class="hero-watermark" src="assets/monogram.svg" alt="" aria-hidden="true">
+    <section class="hero wrap">
       <div class="hero-copy">
         <p class="eyebrow">Lagos and Abuja shortlets</p>
         <h1>A night in Lekki, Ikoyi, or Abuja.</h1>
@@ -388,6 +389,7 @@ function homeView() {
     </form>
     <div class="suggest wrap">
       ${PLACES.map((place) => `<button type="button" class="pill" data-action="suggest" data-where="${place}">${place}</button>`).join("")}
+    </div>
     </div>
     <section class="catalog wrap">
       <div class="section-head">
