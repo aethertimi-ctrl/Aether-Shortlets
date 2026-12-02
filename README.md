@@ -7,6 +7,7 @@ Built with plain HTML, CSS and JavaScript. There is no build step and no framewo
 ## What it shows
 
 - **Booking on WhatsApp.** "Request to book" opens WhatsApp with the home, dates, guests, total and guest details already written out. Phone numbers are checked against Nigerian formats (`0803 123 4567`, `+234 803 123 4567`).
+- **Formspree as well as WhatsApp.** When a Formspree form is connected, every booking request and host enquiry is also sent to your email, with a spam trap, a sending/sent/failed message and a retry button. WhatsApp still opens either way.
 - **Naira pricing with the fees up front.** Nightly rate, cleaning and a refundable caution are added up before the guest reserves.
 - **Power and wifi on every card.** "Must have" filters for 24-hour light or inverter, fibre wifi, pool, estate security and parking, because these are the first questions Nigerian guests ask.
 - **Search and filters.** Area search, dates, guests, kind of place, price slider and sorting, with a friendly empty state that links to WhatsApp.
@@ -39,8 +40,18 @@ Everything you are likely to change sits in two places.
 | --- | --- |
 | `whatsapp` | WhatsApp number in international format, digits only (`234` plus the number without the leading `0`). |
 | `bank`, `payLink` | Optional bank account or Paystack/Flutterwave link shown after a booking request. |
+| `formspree` | Your Formspree form ID (the part after `/f/`) or the full endpoint URL. Blank means WhatsApp only. |
 | `demo` | `true` shows the demo bar and demo wording. Set it to `false` for a real business. |
 | `builder` | The credit links in the demo bar and footer. |
+
+### Connect Formspree
+
+1. Create a free account at [formspree.io](https://formspree.io) and choose **New form**.
+2. Copy the form endpoint, for example `https://formspree.io/f/xyzabcde`.
+3. Paste the ID (`xyzabcde`) into `formspree` in the `SITE` block and redeploy.
+4. Send a test booking. The first submission may ask you to confirm your email in Formspree.
+
+Booking requests and host enquiries arrive with a clear subject (for example `New booking request AE-K4821: Banana Crest`). If the guest gives an email, it is sent as the `email` field so you can reply from Formspree. Only the form ID is in the page, which is how Formspree is designed to be used from static sites; limit allowed domains in the form's settings if you want.
 
 **`js/data.js`** holds the homes: price, cleaning fee, caution, amenities, host, reviews and photos. Add or edit entries and the site updates.
 
@@ -63,4 +74,4 @@ favicon.svg       browser-tab icon
 
 ## Notes
 
-This is a demo, so there is no server: availability is not checked, saved homes live in the browser's local storage, and a booking request is just a WhatsApp message. Turning it into a real service would need a backend for availability and payments.
+This is a demo, so there is no server: availability is not checked, saved homes live in the browser's local storage, and a booking request is a WhatsApp message plus, if you connect Formspree, an email to you. Turning it into a real service would need a backend for availability and payments.

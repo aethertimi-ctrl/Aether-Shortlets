@@ -1076,3 +1076,17 @@ body.has-reserve .wa-float { bottom: 92px; }
 @media (max-width: 680px) {
   .demo-bar { font-size: 0.78rem; padding: 7px 14px; }
 }
+
+/* Formspree: honeypot and send status */
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.field em { font-style: normal; font-weight: 400; }
+.send-status { margin: 10px 0 0; font-size: 0.95rem; color: var(--ink-soft); }
+.send-status:empty { display: none; }
+.send-status.ok { color: var(--ok, #0b7a43); }
+.send-status.bad { color: var(--bad, #b3261e); }
+:root[data-theme="dark"] .send-status.ok { color: #6fd39a; }
+:root[data-theme="dark"] .send-status.bad { color: #ff9b94; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .send-status.ok { color: #6fd39a; }
+  :root:not([data-theme="light"]) .send-status.bad { color: #ff9b94; }
+}

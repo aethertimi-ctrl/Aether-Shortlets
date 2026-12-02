@@ -15,6 +15,9 @@ const SITE = {
   bank: { bank: "", accountName: "", accountNumber: "" },
   // Optional card payment link (Paystack or Flutterwave payment page). Leave blank to hide.
   payLink: "",
+  // Formspree form ID (the part after /f/ in https://formspree.io/f/xxxxxxxx) or the full endpoint URL.
+  // Leave blank to send requests on WhatsApp only. When set, each request is also emailed to you.
+  formspree: "",
   sampleNote: "Listings, hosts, reviews and prices shown here are sample content.",
   // This is a portfolio project. Set demo to false to remove the demo labels once it is a real business.
   demo: true,
@@ -215,6 +218,7 @@ function loadReservation() {
     const parsed = JSON.parse(store("session", "get", "aether-reservation") || "null");
     if (!parsed || typeof parsed.code !== "string" || typeof parsed.total !== "number" || typeof parsed.caution !== "number") return null;
     if (!STAYS.some((stay) => stay.id === parsed.stayId)) return null;
+    if (parsed.emailStatus === "sending") parsed.emailStatus = "failed";
     return parsed;
   } catch {
     return null;
@@ -509,7 +513,10 @@ function homeView() {
       <form class="host-form" data-form="host">
         <label class="field"><span>Your name</span><input name="name" required autocomplete="name"></label>
         <label class="field"><span>Area or estate</span><input name="city" required autocomplete="address-level2" placeholder="Lekki Phase 1, Maitama"></label>
+        <label class="field"><span>Email <em>(optional)</em></span><input name="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
+        <input class="hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" aria-label="Leave this field empty">
         <button class="btn" type="submit">${icon("whatsapp")} Message us on WhatsApp</button>
+        <p id="host-status" class="send-status" role="status"></p>
       </form>
     </section>`;
 }
@@ -657,6 +664,7 @@ function confirmView(reservation) {
     <h1>Almost done, ${esc(first)}.</h1>
     <p class="lede">${SITE.demo ? "This is a portfolio demo, so no real stay is booked and no payment is taken. Sending the message opens a WhatsApp chat with the developer." : "Your booking request is ready. Send it on WhatsApp so the host can confirm your dates. Nothing has been paid yet."}</p>
     <p class="code">${esc(reservation.code)}</p>
+    <div id="send-status" aria-live="polite">${sendStatusHTML(reservation)}</div>
     <div class="actions">
       <a class="btn" href="${link}" target="_blank" rel="noopener">${icon("whatsapp")} Send on WhatsApp</a>
     </div>
@@ -921,6 +929,8 @@ function openDialog(stay) {
           <label class="field"><span>Last name</span><input name="last" required autocomplete="family-name"></label>
         </div>
         <label class="field"><span>WhatsApp number</span><input name="phone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="0803 123 4567" oninput="this.setCustomValidity('')"></label>
+        <label class="field"><span>Email <em>(optional, for a copy and replies)</em></span><input name="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
+        <input class="hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" aria-label="Leave this field empty">
         <label class="field"><span>Note for the host</span><textarea name="note" maxlength="400" placeholder="Arrival time, a celebration, a quiet preference"></textarea></label>
         <p class="fine">${SITE.demo ? "Portfolio demo: nothing is booked or charged. This opens WhatsApp with a message to the developer, so you can see how the flow works." : "Nothing is charged now. This opens WhatsApp with your request. The host confirms your dates, then shares payment details. Caution is returned after checkout."}</p>
         <div class="dialog-actions"><button class="btn full" type="submit">${icon("whatsapp")} Send request on WhatsApp</button></div>
@@ -955,6 +965,85 @@ function closeLightbox() {
   restoreFocus();
 }
 
+function formspreeUrl() {
+  const raw = String(SITE.formspree || "").trim();
+  if (!raw) return "";
+  if (/^https:\/\/formspree\.io\/f\/[A-Za-z0-9]+$/.test(raw)) return raw;
+  return /^[A-Za-z0-9]+$/.test(raw) ? `https://formspree.io/f/${raw}` : "";
+}
+
+// Sends the request to Formspree as well. Resolves to "sent" or "failed", and never throws.
+async function postToFormspree(fields) {
+  const url = formspreeUrl();
+  if (!url) return "off";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(fields),
+      signal: controller.signal,
+    });
+    return response.ok ? "sent" : "failed";
+  } catch {
+    return "failed";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function bookingFields(reservation, stay) {
+  return {
+    _subject: `${SITE.demo ? "[Demo] " : ""}New booking request ${reservation.code}: ${stay ? stay.title : "Shortlet"}`,
+    type: "Booking request",
+    reference: reservation.code,
+    home: stay ? `${stay.title}, ${stay.city}` : "",
+    check_in: reservation.checkIn,
+    check_out: reservation.checkOut,
+    nights: reservation.nights,
+    guests: reservation.guests,
+    name: reservation.name,
+    phone: reservation.phone,
+    ...(reservation.email ? { email: reservation.email } : {}),
+    note: reservation.note || "",
+    total: money(reservation.total),
+    breakdown: `stay ${money(reservation.subtotal)}, cleaning ${money(reservation.cleaning)}, refundable caution ${money(reservation.caution)}`,
+    _gotcha: "",
+  };
+}
+
+let sending = false;
+async function sendReservation(reservation) {
+  if (sending) return;
+  sending = true;
+  reservation.emailStatus = "sending";
+  paintSendStatus(reservation);
+  const stay = STAYS.find((item) => item.id === reservation.stayId);
+  const result = await postToFormspree(bookingFields(reservation, stay));
+  sending = false;
+  reservation.emailStatus = result;
+  if (state.reservation && state.reservation.code === reservation.code) {
+    state.reservation.emailStatus = result;
+    paintSendStatus(state.reservation);
+  }
+  store("session", "set", "aether-reservation", JSON.stringify(reservation));
+}
+
+function sendStatusHTML(reservation) {
+  const status = reservation.emailStatus;
+  if (status === "sending") return `<p class="send-status" role="status">Sending your request to the host…</p>`;
+  if (status === "sent") return `<p class="send-status ok" role="status">Your request was also sent to the host by email.</p>`;
+  if (status === "failed")
+    return `<p class="send-status bad" role="status">We could not email your request. Check your connection and <button type="button" class="text-btn" data-action="retry-send">try again</button>, or use the WhatsApp button.</p>`;
+  return "";
+}
+
+function paintSendStatus(reservation) {
+  const slot = document.getElementById("send-status");
+  if (slot) slot.innerHTML = sendStatusHTML(reservation);
+}
+
 function submitBooking(form) {
   if (!form.checkValidity()) {
     form.reportValidity();
@@ -982,6 +1071,7 @@ function submitBooking(form) {
     guests: state.search.guests,
     name: `${String(data.get("first") || "").trim()} ${String(data.get("last") || "").trim()}`.trim(),
     phone,
+    email: String(data.get("email") || "").trim(),
     note: String(data.get("note") || "").trim(),
     nights,
     subtotal: pricing.subtotal,
@@ -991,10 +1081,17 @@ function submitBooking(form) {
   };
   // Open WhatsApp straight from the tap, because browsers block pop-ups that open later.
   window.open(waLink(bookingMessage(reservation, stay)), "_blank", "noopener");
+  if (String(data.get("_gotcha") || "")) {
+    // A bot filled the hidden field. Behave normally but do not send anything.
+    reservation.emailStatus = "off";
+  } else if (formspreeUrl()) {
+    reservation.emailStatus = "sending";
+  }
   state.reservation = reservation;
   store("session", "set", "aether-reservation", JSON.stringify(reservation));
   closeDialog();
   render();
+  if (reservation.emailStatus === "sending") sendReservation(reservation);
 }
 
 function makeCode() {
@@ -1008,9 +1105,40 @@ function submitHost(form) {
   const data = new FormData(form);
   const name = String(data.get("name") || "").trim();
   const city = String(data.get("city") || "").trim();
+  const email = String(data.get("email") || "").trim();
   const text = `Hello Aether Stays, I am ${name} and I have a shortlet in ${city}. I would like to know how to list it.`;
   window.open(waLink(text), "_blank", "noopener");
-  form.reset();
+  const slot = document.getElementById("host-status");
+  const bot = String(data.get("_gotcha") || "");
+  if (!formspreeUrl() || bot) {
+    form.reset();
+    if (slot) slot.textContent = "";
+    return;
+  }
+  if (form.dataset.busy) return;
+  form.dataset.busy = "1";
+  if (slot) slot.textContent = "Sending your details…";
+  postToFormspree({
+    _subject: `${SITE.demo ? "[Demo] " : ""}Host enquiry: ${name}, ${city}`,
+    type: "Host enquiry",
+    name,
+    area: city,
+    ...(email ? { email } : {}),
+    _gotcha: "",
+  }).then((result) => {
+    delete form.dataset.busy;
+    if (!document.body.contains(form)) return;
+    if (result === "sent") {
+      form.reset();
+      if (slot) {
+        slot.className = "send-status ok";
+        slot.textContent = "Thanks. We also received your details by email and will be in touch.";
+      }
+    } else if (slot) {
+      slot.className = "send-status bad";
+      slot.textContent = "We could not send your details by email. Please use the WhatsApp message that opened, or try again.";
+    }
+  });
 }
 
 document.addEventListener("click", (event) => {
@@ -1018,6 +1146,10 @@ document.addEventListener("click", (event) => {
   if (!el) return;
   const action = el.dataset.action;
   if (action === "noop") return;
+  if (action === "retry-send") {
+    if (state.reservation) sendReservation(state.reservation);
+    return;
+  }
   if (action === "theme") {
     toggleTheme();
     return;
