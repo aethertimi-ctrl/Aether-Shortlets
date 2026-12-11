@@ -1184,3 +1184,65 @@ body.has-reserve .wa-float { bottom: 92px; }
   .visual-preview-grid figcaption { padding:28px 12px 12px; }
   .visual-preview-grid figcaption strong { font-size:1.08rem; }
 }
+
+
+/* First home card shown in the launch state (confirmed details only). */
+.featured { margin-top: 28px; }
+.featured-card {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: clamp(22px, 4vw, 44px);
+  padding: clamp(24px, 4vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.featured-card h2 { margin: 12px 0 6px; font-size: clamp(2rem, 4vw, 3rem); }
+.featured-loc { color: var(--ink-soft); }
+.featured-specs {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 20px 0 0;
+  padding: 0;
+}
+.featured-specs li {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 0.92rem;
+}
+.featured-note { margin-top: 20px; color: var(--ink-soft); font-size: 0.92rem; max-width: 34rem; }
+.featured-price { padding-left: clamp(0px, 2vw, 8px); }
+.featured-rate { font-size: 1rem; color: var(--ink-soft); }
+.featured-rate strong {
+  font-family: var(--serif);
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.featured-lines { margin: 14px 0 18px; display: grid; gap: 6px; }
+.featured-lines div { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-soft); }
+.featured-lines dt, .featured-lines dd { margin: 0; }
+.featured-example {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+.featured-example-title {
+  margin-bottom: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.featured-price .fine { margin-top: 12px; }
+@media (max-width: 860px) {
+  .featured-card { grid-template-columns: 1fr; }
+  .featured-price { padding-left: 0; }
+}

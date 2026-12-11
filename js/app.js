@@ -1,4 +1,5 @@
 const STAYS = window.AETHER_STAYS;
+const FEATURED = Array.isArray(window.AETHER_FEATURED) ? window.AETHER_FEATURED : [];
 const KINDS = ["All", "Studio", "1 bedroom", "2 bedroom", "3 bedroom", "Penthouse", "Duplex"];
 const PLACES = ["Lekki Phase 1", "Victoria Island", "Ikoyi", "Oniru", "Ikeja GRA", "Chevron"];
 const HERO =
@@ -391,6 +392,48 @@ function footer() {
   </footer>`;
 }
 
+function featuredHTML() {
+  if (!FEATURED.length) return "";
+  return `<section class="featured" aria-label="First home">
+    ${FEATURED.map((home) => {
+      const nights = home.minNights;
+      const stay = home.rate * nights;
+      const cleaning = home.cleaningPerNight * nights;
+      const total = stay + cleaning + home.deposit;
+      const stayRule = home.minNights === home.maxNights ? `${nightLabel(home.minNights)} per stay` : `${nightLabel(home.minNights)} minimum, ${nightLabel(home.maxNights)} maximum`;
+      return `<article class="featured-card">
+        <div class="featured-main">
+          <p class="inventory-kicker">First home · Details being finalised</p>
+          <h2>${esc(home.title)}</h2>
+          <p class="featured-loc">${esc(home.area)}, ${esc(home.city)}, ${esc(home.country)}</p>
+          <ul class="featured-specs">
+            <li><strong>${home.bedrooms}</strong> bedrooms</li>
+            <li><strong>${home.baths}</strong> bathrooms</li>
+            <li>Sleeps up to <strong>${home.guests}</strong></li>
+            <li><strong>${esc(stayRule)}</strong></li>
+          </ul>
+          <p class="featured-note">Photos, facilities, check-in details and house rules will be added once they are confirmed. Booking requests are not open yet.</p>
+        </div>
+        <div class="featured-price">
+          <p class="featured-rate"><strong>${money(home.rate)}</strong> <span>per night, standard rate</span></p>
+          <dl class="featured-lines">
+            <div><dt>Cleaning</dt><dd>${money(home.cleaningPerNight)} per night</dd></div>
+            <div><dt>Damage deposit</dt><dd>${money(home.deposit)}, refundable</dd></div>
+          </dl>
+          <div class="featured-example">
+            <p class="featured-example-title">Example: ${nightLabel(nights)} at the standard rate</p>
+            <div class="quote-row"><span>${nights} × ${money(home.rate)}</span><span>${money(stay)}</span></div>
+            <div class="quote-row"><span>${nights} × ${money(home.cleaningPerNight)} cleaning</span><span>${money(cleaning)}</span></div>
+            <div class="quote-row"><span>Refundable deposit</span><span>${money(home.deposit)}</span></div>
+            <div class="quote-total"><span>Total including deposit</span><span>${money(total)}</span></div>
+          </div>
+          <p class="fine">Festive-period rates may differ. Illustration only: final charges and deposit return terms are confirmed before any booking.</p>
+        </div>
+      </article>`;
+    }).join("")}
+  </section>`;
+}
+
 function homeView() {
   if (!STAYS.length) {
     return `<section class="inventory-landing">
@@ -404,6 +447,7 @@ function homeView() {
           <p>We’re preparing verified property information, rates and availability before opening bookings. We’ll publish each home with accurate details rather than placeholder listings.</p>
           <p class="inventory-note">Property photography is not available yet. Listings will launch without photos until approved images are ready.</p>
         </div>
+        ${featuredHTML()}
         <section class="visual-preview" aria-label="Illustrative property photography">
           <div class="visual-preview-head">
             <div><p class="inventory-kicker">The Aether Stays look</p><h2>A glimpse of the stay experience.</h2></div>
