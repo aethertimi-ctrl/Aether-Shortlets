@@ -7,14 +7,14 @@
 - Bathrooms: 2
 - Standard (non-festive) nightly rate: NGN 150,000
 - Cleaning fee: NGN 15,000 per night.
+- Refundable damage deposit: NGN 35,000.
 - Pricing: Festive-period rates differ; exact festive rate or pricing rule still to be confirmed.
 - Permission to advertise: Confirmed by user on 11 December 2026.
 
 ## Still required before publication
 - [ ] Confirm Aether Stays is responsible for managing this property.
 - [ ] Provide the festive-period rate or pricing rule.
-- [ ] Confirm the public pricing presentation.
-- [ ] Refundable caution/damage deposit (or confirm none).
+- [ ] Confirm the public pricing presentation, including how the refundable damage deposit is explained and returned.
 - [ ] Minimum and maximum stay.
 - [ ] Check-in and check-out times.
 - [ ] Confirmed amenities: power arrangement, Wi-Fi, air conditioning, water, security, parking, pool and other facilities.
