@@ -6,12 +6,13 @@
 - Maximum guests: 5
 - Bathrooms: 2
 - Indicative nightly rate supplied: NGN 150,000
-- Pricing: Varies by date; exact date-based rates still to be supplied.
+- Pricing: Rates vary during festive periods; exact standard and festive rates still to be confirmed.
 - Permission to advertise: Confirmed by user on 11 December 2026.
 
 ## Still required before publication
 - [ ] Confirm Aether Stays is responsible for managing this property.
-- [ ] Confirm the public pricing presentation and provide the date-based rates or approved starting rate.
+- [ ] Confirm whether NGN 150,000 is the standard/non-festive nightly rate and provide the festive-period rate or pricing rule.
+- [ ] Confirm the public pricing presentation.
 - [ ] Cleaning fee (or confirm none).
 - [ ] Refundable caution/damage deposit (or confirm none).
 - [ ] Minimum and maximum stay.
