@@ -15,8 +15,8 @@
 - [ ] Confirm Aether Stays is responsible for managing this property.
 - [ ] Provide the festive-period rate or pricing rule.
 - [ ] Confirm the public pricing presentation, including how the refundable damage deposit is explained and returned.
-- Minimum stay: 7 days (confirmed).
-- Maximum stay: 7 days (confirmed).
+- Minimum stay: 7 nights (confirmed).
+- Maximum stay: 7 nights (confirmed).
 - [ ] Check-in and check-out times.
 - [ ] Confirmed amenities: power arrangement, Wi-Fi, air conditioning, water, security, parking, pool and other facilities.
 - [ ] House rules: parties, visitors, smoking, pets and noise.
