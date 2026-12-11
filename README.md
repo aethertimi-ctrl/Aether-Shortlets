@@ -1,77 +1,49 @@
 # Aether Stays
 
-A Nigeria-ready shortlet booking website for Lagos and Abuja. It is a **portfolio project** by [Aether Timi](https://aether-timi-portfolio.vercel.app): the homes, hosts, reviews and prices are sample content, and nothing on the site can be booked for real.
+A managed shortlet booking platform foundation for Nigeria, currently being prepared for its verified property inventory in Lagos, Nigeria.
 
-Built with plain HTML, CSS and JavaScript. There is no build step and no framework, so it opens in any browser and deploys to any static host (Vercel, Netlify, GitHub Pages).
+## Current project status
 
-## What it shows
+The public site is intentionally showing an inventory-preparation state. The previous demonstration listings, fictional host profiles, reviews, nightly rates and stock property photos have been removed from the live data source. No property is advertised as available until its details have been supplied and approved.
 
-- **Booking on WhatsApp.** "Request to book" opens WhatsApp with the home, dates, guests, total and guest details already written out. Phone numbers are checked against Nigerian formats (`0803 123 4567`, `+234 803 123 4567`).
-- **Formspree as well as WhatsApp.** When a Formspree form is connected, every booking request and host enquiry is also sent to your email, with a spam trap, a sending/sent/failed message and a retry button. WhatsApp still opens either way.
-- **Naira pricing with the fees up front.** Nightly rate, cleaning and a refundable caution are added up before the guest reserves.
-- **Power and wifi on every card.** "Must have" filters for 24-hour light or inverter, fibre wifi, pool, estate security and parking, because these are the first questions Nigerian guests ask.
-- **Search and filters.** Area search, dates, guests, kind of place, price slider and sorting, with a friendly empty state that links to WhatsApp.
-- **Light and dark mode.** A header toggle that follows the device by default, remembers the choice and avoids a flash on load.
-- **Saved homes** kept in the browser, a share-on-WhatsApp link on each home, a photo lightbox, and an FAQ.
-- **Built for phones and slow data.** Responsive layout, right-sized images, lazy loading, plain-tile fallbacks for photos that fail, and a site that keeps working when browser storage is blocked.
-- **Accessible.** Keyboard-friendly booking dialog with a focus trap, labelled controls, visible focus, reduced-motion support and checked colour contrast in both themes.
+Property photography is not required for this first stage. Verified listings can be published with a clean, image-free presentation and photos can be added later.
 
-## Brand
+## Business model
 
-The monogram and logo system were designed for Aether Stays (gold on charcoal, a double ring with an A, a star and a flowing S). The SVG files are in [`assets/`](assets): full gold, dark and light versions, plus a simplified small-size version used for the header, footer and favicon.
+- Aether Stays manages the properties listed on the platform.
+- Guests submit booking requests; a request is not an automatic confirmed reservation.
+- Initial launch market: Lagos, Nigeria.
+- Planned priority areas: Lekki Phase 1, Victoria Island, Ikoyi, Oniru, Ikeja GRA and Chevron/Lekki.
+- These are target coverage areas, not confirmed property addresses or available listings.
+- Expansion to other Nigerian cities and international markets can follow later.
+- Payment processing is a later phase and is not represented as active.
 
-## Run it
+## Technical stack
 
-Open `index.html` in a browser, or serve the folder:
-
-```bash
-npx serve .
-# or
-python3 -m http.server 8000
-```
-
-## Make it your own
-
-Everything you are likely to change sits in two places.
-
-**`js/app.js`, the `SITE` block at the top**
-
-| Setting | What it does |
-| --- | --- |
-| `whatsapp` | WhatsApp number in international format, digits only (`234` plus the number without the leading `0`). |
-| `bank`, `payLink` | Optional bank account or Paystack/Flutterwave link shown after a booking request. |
-| `formspree` | Your Formspree form ID (the part after `/f/`) or the full endpoint URL. Blank means WhatsApp only. |
-| `demo` | `true` shows the demo bar and demo wording. Set it to `false` for a real business. |
-| `builder` | The credit links in the demo bar and footer. |
-
-### Connect Formspree
-
-1. Create a free account at [formspree.io](https://formspree.io) and choose **New form**.
-2. Copy the form endpoint, for example `https://formspree.io/f/xyzabcde`.
-3. Paste the ID (`xyzabcde`) into `formspree` in the `SITE` block and redeploy.
-4. Send a test booking. The first submission may ask you to confirm your email in Formspree.
-
-Booking requests and host enquiries arrive with a clear subject (for example `New booking request AE-K4821: Banana Crest`). If the guest gives an email, it is sent as the `email` field so you can reply from Formspree. Only the form ID is in the page, which is how Formspree is designed to be used from static sites; limit allowed domains in the form's settings if you want.
-
-**`js/data.js`** holds the homes: price, cleaning fee, caution, amenities, host, reviews and photos. Add or edit entries and the site updates.
+- Plain HTML, CSS and JavaScript.
+- No build step or framework.
+- Designed for static hosting while the booking and availability backend is planned.
 
 ## Project structure
 
 ```
-index.html        page shell and meta tags
-css/styles.css    design tokens, light and dark themes, layout
-js/data.js        the sample homes
-js/app.js         routing, filters, booking flow, theme, WhatsApp links
-assets/           monogram SVGs and the touch icon
+index.html        page shell and SEO metadata
+css/styles.css    design tokens, responsive layout and themes
+js/data.js        verified property inventory (currently empty)
+js/app.js         application rendering and interaction logic
+assets/           Aether Stays brand assets
 favicon.svg       browser-tab icon
 ```
 
-## Credits
+## Next implementation stages
 
-- Photos are free-to-use stock images from [Unsplash](https://unsplash.com).
-- Fonts are Fraunces and Outfit from Google Fonts.
-- The WhatsApp glyph is the WhatsApp brand mark and belongs to WhatsApp LLC.
+1. Add approved property details (no photos required): title, location, property type, guest capacity, bedrooms, bathrooms, rates, fees, amenities, house rules and booking conditions.
+2. Confirm official business contact channels and enquiry routing.
+3. Add a secure booking-request and availability-management backend.
+4. Add an admin workflow for Aether Stays to manage its own inventory and requests.
+5. Add payment processing only after booking rules and payment provider details are confirmed.
+6. Apply the final client brand name, logo and visual identity after the platform build is approved.
 
-## Notes
+## Important production note
 
-This is a demo, so there is no server: availability is not checked, saved homes live in the browser's local storage, and a booking request is a WhatsApp message plus, if you connect Formspree, an email to you. Turning it into a real service would need a backend for availability and payments.
+The static site alone cannot securely manage live availability, prevent double bookings, authenticate administrators or process payments. Those capabilities require a backend and must be implemented and tested before accepting live reservations or money.
