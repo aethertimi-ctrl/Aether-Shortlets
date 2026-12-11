@@ -5,9 +5,10 @@
 - Listing type/name: 2 Bedroom Deluxe
 - Maximum guests: 5
 - Nightly rate: NGN 150,000
+- Permission to advertise: Confirmed by user on 11 December 2026.
 
 ## Still required before publication
-- [ ] Confirm Aether Stays manages this property and has permission to advertise it.
+- [ ] Confirm Aether Stays is responsible for managing this property.
 - [ ] Confirm number of bathrooms.
 - [ ] Confirm whether the NGN 150,000 rate is approved for public display and whether it varies by date or guest count.
 - [ ] Cleaning fee (or confirm none).
