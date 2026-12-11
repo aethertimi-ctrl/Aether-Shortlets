@@ -404,6 +404,26 @@ function homeView() {
           <p>We’re preparing verified property information, rates and availability before opening bookings. We’ll publish each home with accurate details rather than placeholder listings.</p>
           <p class="inventory-note">Property photography is not available yet. Listings will launch without photos until approved images are ready.</p>
         </div>
+        <section class="visual-preview" aria-label="Illustrative property photography">
+          <div class="visual-preview-head">
+            <div><p class="inventory-kicker">The Aether Stays look</p><h2>A glimpse of the stay experience.</h2></div>
+            <p>Illustrative interiors only · Not photos of available Aether Stays properties</p>
+          </div>
+          <div class="visual-preview-grid">
+            <figure class="preview-main">
+              <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80" alt="Illustrative contemporary home exterior and landscaped entrance" loading="lazy">
+              <figcaption><strong>Thoughtful spaces</strong><span>Representative photography</span></figcaption>
+            </figure>
+            <figure>
+              <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=80" alt="Illustrative warm modern living room" loading="lazy">
+              <figcaption><strong>Living, beautifully</strong><span>Representative photography</span></figcaption>
+            </figure>
+            <figure>
+              <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80" alt="Illustrative calm contemporary bedroom interior" loading="lazy">
+              <figcaption><strong>Rest with ease</strong><span>Representative photography</span></figcaption>
+            </figure>
+          </div>
+        </section>
         <div class="inventory-foot">
           <span>Managed stays</span><span>Clear pricing</span><span>Booking requests</span>
         </div>
