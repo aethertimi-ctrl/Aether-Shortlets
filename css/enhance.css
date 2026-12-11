@@ -1,0 +1,194 @@
+/* Aether Stays: visual enhancement layer (aurora, layered depth, bento hover, motion).
+   Loaded after styles.css. Delete this file and its <link> to return to the base design. */
+
+:root {
+  --teal: #2f7f7a;
+  --teal-soft: #5fb3ad;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ---------- Aurora behind the launch hero ---------- */
+.inventory-landing::before,
+.inventory-landing::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+}
+.inventory-landing::before {
+  width: 540px;
+  height: 540px;
+  right: -140px;
+  top: -160px;
+  background: radial-gradient(circle, rgba(200, 164, 92, 0.5), transparent 66%);
+  opacity: 0.55;
+}
+.inventory-landing::after {
+  width: 500px;
+  height: 500px;
+  left: -180px;
+  bottom: -140px;
+  background: radial-gradient(circle, rgba(47, 127, 122, 0.42), transparent 66%);
+  opacity: 0.5;
+}
+
+/* ---------- Status panel: gradient border and layered shadows ---------- */
+.inventory-panel {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    linear-gradient(135deg, var(--accent), rgba(47, 127, 122, 0.55) 55%, var(--accent-deep)) border-box;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 2px 4px rgba(20, 14, 8, 0.06),
+    0 14px 28px rgba(20, 14, 8, 0.08),
+    0 36px 72px rgba(20, 14, 8, 0.1);
+}
+.inventory-panel .inventory-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.inventory-panel .inventory-kicker::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--teal);
+}
+
+/* Footer chips */
+.inventory-foot span {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+}
+.inventory-foot span::before { margin-right: 8px; }
+
+/* ---------- Bento tiles: depth, lift, spotlight ---------- */
+.visual-preview-grid { gap: 16px; }
+.visual-preview-grid figure {
+  isolation: isolate;
+  border-radius: 24px;
+  box-shadow:
+    0 1px 2px rgba(20, 14, 8, 0.08),
+    0 10px 22px rgba(20, 14, 8, 0.1),
+    0 28px 56px rgba(20, 14, 8, 0.12);
+  transition: transform 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out);
+}
+.visual-preview-grid figure::after,
+.card .photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 236, 190, 0.32), transparent 62%);
+  transition: opacity 0.4s ease;
+}
+.visual-preview-grid figcaption { z-index: 2; }
+
+@media (hover: hover) and (pointer: fine) {
+  .visual-preview-grid figure:hover {
+    transform: translateY(-6px);
+    box-shadow:
+      0 0 0 2px var(--accent),
+      0 16px 32px rgba(20, 14, 8, 0.16),
+      0 40px 80px rgba(20, 14, 8, 0.2);
+  }
+  .visual-preview-grid figure:hover::after,
+  .card:hover .photo::after { opacity: 1; }
+}
+
+/* ---------- Scroll progress under the header (browsers with scroll-driven animations) ---------- */
+@supports (animation-timeline: scroll()) {
+  .site-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--teal-soft), var(--gold-soft));
+    transform-origin: left;
+    transform: scaleX(0);
+    animation: enh-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+@keyframes enh-progress { to { transform: scaleX(1); } }
+
+/* ---------- Motion: only for people who have not asked for less ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .inventory-landing::before { animation: enh-drift-a 18s ease-in-out infinite alternate; }
+  .inventory-landing::after { animation: enh-drift-b 22s ease-in-out infinite alternate; }
+  @keyframes enh-drift-a { to { transform: translate3d(-70px, 50px, 0) scale(1.12); } }
+  @keyframes enh-drift-b { to { transform: translate3d(80px, -40px, 0) scale(1.1); } }
+
+  .inventory-panel .inventory-kicker::before { animation: enh-pulse 2.4s ease-out infinite; }
+  @keyframes enh-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(47, 127, 122, 0.55); }
+    70% { box-shadow: 0 0 0 10px rgba(47, 127, 122, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(47, 127, 122, 0); }
+  }
+
+  /* Headline text reveal: each word rises out of a mask. enhance.js wraps the words. */
+  .enh-word {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
+  }
+  .enh-word > span {
+    display: inline-block;
+    transform: translateY(108%);
+    animation: enh-word-up 0.95s var(--ease-out) calc(var(--i, 0) * 70ms + 120ms) forwards;
+  }
+  @keyframes enh-word-up { to { transform: translateY(0); } }
+
+  /* Eyebrow and lede step in after the headline */
+  .inventory-inner > .eyebrow,
+  .inventory-inner > .inventory-lede {
+    animation: enh-rise 0.9s var(--ease-out) both;
+  }
+  .inventory-inner > .inventory-lede { animation-delay: 0.45s; }
+  @keyframes enh-rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* Scroll reveal. Hidden only once enhance.js is running, so nothing is lost without it. */
+  html.enh-ready .enh-reveal {
+    transition:
+      opacity 0.8s ease var(--d, 0ms),
+      transform 0.95s var(--ease-out) var(--d, 0ms);
+  }
+  html.enh-ready .enh-reveal:not(.is-in) {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+
+  .theme-toggle { transition: transform 0.4s var(--spring), background 0.2s ease; }
+  .theme-toggle:active { transform: scale(0.88); }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .inventory-landing::before { opacity: 0.32; }
+  :root:not([data-theme="light"]) .inventory-landing::after { opacity: 0.34; }
+}
+:root[data-theme="dark"] .inventory-landing::before { opacity: 0.32; }
+:root[data-theme="dark"] .inventory-landing::after { opacity: 0.34; }
+
+@media (max-width: 680px) {
+  .inventory-landing::before { width: 340px; height: 340px; right: -120px; top: -100px; }
+  .inventory-landing::after { width: 320px; height: 320px; left: -140px; }
+  .visual-preview-grid { gap: 10px; }
+  .visual-preview-grid figure { border-radius: 18px; }
+}
