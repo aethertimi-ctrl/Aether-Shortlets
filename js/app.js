@@ -364,12 +364,10 @@ function header() {
         </span>
       </button>
       <nav class="nav" aria-label="Primary">
-        <button type="button" class="nav-btn nav-hide-sm" data-action="nav" data-route="home" ${onHome ? 'aria-current="page"' : ""}>Explore</button>
+        ${STAYS.length ? `<button type="button" class="nav-btn nav-hide-sm" data-action="nav" data-route="home" aria-current="page">Explore</button>
         <button type="button" class="nav-btn nav-hide-sm" data-action="nav" data-route="home" data-scroll="faq">FAQ</button>
-        <button type="button" class="nav-btn" data-action="nav" data-route="saved" ${onSaved ? 'aria-current="page"' : ""}>
-          Saved <span class="count" data-saved-count>${state.saved.length}</span>
-        </button>
-        ${/^234[789][01]\d{8}$/.test(SITE.whatsapp) ? `<a class="nav-cta" href="${waLink("Hello Aether Stays, I would like to book a shortlet.")}" target="_blank" rel="noopener">Book now</a>` : ""}
+        <button type="button" class="nav-btn" data-action="nav" data-route="saved">Saved <span class="count" data-saved-count>${state.saved.length}</span></button>
+        ${/^234[789][01]\\d{8}$/.test(SITE.whatsapp) ? `<a class="nav-cta" href="${waLink("Hello Aether Stays, I would like to book a shortlet.")}" target="_blank" rel="noopener">Book now</a>` : ""}` : ""}
         <button type="button" class="theme-toggle" data-action="theme" data-mode="${effectiveTheme()}" aria-label="${effectiveTheme() === "dark" ? "Switch to light mode" : "Switch to dark mode"}" title="${effectiveTheme() === "dark" ? "Switch to light mode" : "Switch to dark mode"}">${icon("sun")}${icon("moon")}</button>
       </nav>
     </div>
@@ -385,10 +383,6 @@ function footer() {
           <p class="word">Aether Stays</p>
         </div>
         <p class="fine">A professionally managed shortlet collection. Verified property details and booking information will be published here as each home is prepared.</p>
-      </div>
-      <div>
-        <button type="button" data-action="nav" data-route="home">Home</button>
-        <button type="button" data-action="nav" data-route="saved">Saved homes</button>
       </div>
       <div>
         <p class="fine">Property enquiries and booking channels will be announced here.</p>
