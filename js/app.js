@@ -16,10 +16,10 @@ const SITE = {
   // Optional card payment link (Paystack or Flutterwave payment page). Leave blank to hide.
   payLink: "",
   // Formspree form ID (the part after /f/ in https://formspree.io/f/xxxxxxxx) or the full endpoint URL.
-  // Leave blank to send requests on WhatsApp only. When set, each request is also emailed to you.
+  // Configure only after the official business contact and enquiry workflow are confirmed.
   formspree: "",
   sampleNote: "",
-  // This is a portfolio project. Set demo to false to remove the demo labels once it is a real business.
+  // Demo mode is disabled for the managed-property launch.
   demo: false,
   builder: {
     name: "Aether Timi",
@@ -97,7 +97,7 @@ function toggleTheme() {
 if (systemDark && systemDark.addEventListener) systemDark.addEventListener("change", syncThemeButton);
 
 function waLink(text) {
-  if (!/^234[789][01]\\d{8}$/.test(SITE.whatsapp)) return "#";
+  if (!/^234[789][01]\d{8}$/.test(SITE.whatsapp)) return "#";
   const base = `https://wa.me/${SITE.whatsapp}`;
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
@@ -369,7 +369,7 @@ function header() {
         <button type="button" class="nav-btn" data-action="nav" data-route="saved" ${onSaved ? 'aria-current="page"' : ""}>
           Saved <span class="count" data-saved-count>${state.saved.length}</span>
         </button>
-        ${/^234[789][01]\\d{8}$/.test(SITE.whatsapp) ? `<a class="nav-cta" href="${waLink("Hello Aether Stays, I would like to book a shortlet.")}" target="_blank" rel="noopener">Book now</a>` : ""}
+        ${/^234[789][01]\d{8}$/.test(SITE.whatsapp) ? `<a class="nav-cta" href="${waLink("Hello Aether Stays, I would like to book a shortlet.")}" target="_blank" rel="noopener">Book now</a>` : ""}
         <button type="button" class="theme-toggle" data-action="theme" data-mode="${effectiveTheme()}" aria-label="${effectiveTheme() === "dark" ? "Switch to light mode" : "Switch to dark mode"}" title="${effectiveTheme() === "dark" ? "Switch to light mode" : "Switch to dark mode"}">${icon("sun")}${icon("moon")}</button>
       </nav>
     </div>
@@ -728,7 +728,7 @@ function syncTitle() {
     const stay = currentStay();
     document.title = stay ? `${stay.title} · Aether Stays` : "Aether Stays";
   } else if (state.route.name === "saved") document.title = "Saved · Aether Stays";
-  else document.title = "Aether Stays — Shortlets in Lekki, Ikoyi, and Abuja";
+  else document.title = "Aether Stays — Managed Shortlet Homes";
 }
 
 function render() {
