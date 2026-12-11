@@ -10,7 +10,7 @@ const MAX_NIGHTS = 30;
 const SITE = {
   name: "Aether Stays",
   // WhatsApp number in international format, digits only (234 + number without the leading 0).
-  whatsapp: "2348139342375",
+  whatsapp: "",
   // Shown on the booking confirmation once filled in. Leave blank to share details on WhatsApp instead.
   bank: { bank: "", accountName: "", accountNumber: "" },
   // Optional card payment link (Paystack or Flutterwave payment page). Leave blank to hide.
@@ -18,9 +18,9 @@ const SITE = {
   // Formspree form ID (the part after /f/ in https://formspree.io/f/xxxxxxxx) or the full endpoint URL.
   // Leave blank to send requests on WhatsApp only. When set, each request is also emailed to you.
   formspree: "",
-  sampleNote: "Listings, hosts, reviews and prices shown here are sample content.",
+  sampleNote: "",
   // This is a portfolio project. Set demo to false to remove the demo labels once it is a real business.
-  demo: true,
+  demo: false,
   builder: {
     name: "Aether Timi",
     portfolio: "https://aether-timi-portfolio.vercel.app",
@@ -97,9 +97,9 @@ function toggleTheme() {
 if (systemDark && systemDark.addEventListener) systemDark.addEventListener("change", syncThemeButton);
 
 function waLink(text) {
+  if (!/^234[789][01]\\d{8}$/.test(SITE.whatsapp)) return "#";
   const base = `https://wa.me/${SITE.whatsapp}`;
-  const tag = SITE.demo ? "[Aether Stays demo] " : "";
-  return text || tag ? `${base}?text=${encodeURIComponent(tag + (text || ""))}` : base;
+  return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
 
 function isNgPhone(value) {
@@ -369,7 +369,7 @@ function header() {
         <button type="button" class="nav-btn" data-action="nav" data-route="saved" ${onSaved ? 'aria-current="page"' : ""}>
           Saved <span class="count" data-saved-count>${state.saved.length}</span>
         </button>
-        <a class="nav-cta" href="${waLink("Hello Aether Stays, I would like to book a shortlet.")}" target="_blank" rel="noopener">Book now</a>
+        ${/^234[789][01]\\d{8}$/.test(SITE.whatsapp) ? `<a class="nav-cta" href="${waLink("Hello Aether Stays, I would like to book a shortlet.")}" target="_blank" rel="noopener">Book now</a>` : ""}
         <button type="button" class="theme-toggle" data-action="theme" data-mode="${effectiveTheme()}" aria-label="${effectiveTheme() === "dark" ? "Switch to light mode" : "Switch to dark mode"}" title="${effectiveTheme() === "dark" ? "Switch to light mode" : "Switch to dark mode"}">${icon("sun")}${icon("moon")}</button>
       </nav>
     </div>
@@ -384,27 +384,38 @@ function footer() {
           ${markHTML()}
           <p class="word">Aether Stays</p>
         </div>
-        <p class="fine">Furnished shortlets in Lagos and Abuja. Prices in naira, power and wifi listed upfront, caution refundable.</p>
-        <p class="fine">${esc(SITE.sampleNote)}</p>
+        <p class="fine">A professionally managed shortlet collection. Verified property details and booking information will be published here as each home is prepared.</p>
       </div>
       <div>
-        <button type="button" data-action="nav" data-route="home">Explore</button>
-        <button type="button" data-action="nav" data-route="saved">Saved</button>
-        <button type="button" data-action="nav" data-route="home" data-scroll="faq">FAQ</button>
-        <button type="button" data-action="nav" data-route="home" data-scroll="host">List a home</button>
+        <button type="button" data-action="nav" data-route="home">Home</button>
+        <button type="button" data-action="nav" data-route="saved">Saved homes</button>
       </div>
       <div>
-        <a href="${waLink("Hello Aether Stays,")}" target="_blank" rel="noopener">${icon("whatsapp")} Chat on WhatsApp</a>
-        ${SITE.demo ? `<a href="${esc(SITE.builder.portfolio)}" target="_blank" rel="noopener">Built by ${esc(SITE.builder.name)}</a>
-        <a href="${esc(SITE.builder.source)}" target="_blank" rel="noopener">View the source code</a>` : ""}
-        <p class="fine">${SITE.demo ? "Booking requests open a WhatsApp chat with the developer." : "Booking requests go to WhatsApp."} Saved homes stay in this browser only.</p>
+        <p class="fine">Property enquiries and booking channels will be announced here.</p>
       </div>
     </div>
-  </footer>
-  <a class="wa-float" href="${waLink("Hello Aether Stays, I have a question about a shortlet.")}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">${icon("whatsapp")}<span>WhatsApp</span></a>`;
+  </footer>`;
 }
 
 function homeView() {
+  if (!STAYS.length) {
+    return `<section class="inventory-landing">
+      <div class="wrap inventory-inner">
+        <p class="eyebrow">Aether Stays · Managed shortlets</p>
+        <h1>Find a place to feel at home.</h1>
+        <p class="inventory-lede">A considered collection of shortlet homes, managed by Aether Stays across Nigeria.</p>
+        <div class="inventory-panel" role="status" aria-live="polite">
+          <span class="inventory-kicker">Our collection is being prepared</span>
+          <h2>Our first homes are coming soon.</h2>
+          <p>We’re preparing verified property information, rates and availability before opening bookings. We’ll publish each home with accurate details rather than placeholder listings.</p>
+          <p class="inventory-note">Property photography is not available yet. Listings will launch without photos until approved images are ready.</p>
+        </div>
+        <div class="inventory-foot">
+          <span>Managed stays</span><span>Clear pricing</span><span>Booking requests</span>
+        </div>
+      </div>
+    </section>`;
+  }
   const today = toISO(new Date());
   const nights = nightsBetween(state.search.checkIn, state.search.checkOut);
   const list = filtered();
