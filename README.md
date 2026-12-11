@@ -29,8 +29,10 @@ Property photography is not required for this first stage. Verified listings can
 ```
 index.html        page shell and SEO metadata
 css/styles.css    design tokens, responsive layout and themes
+css/enhance.css   visual enhancement layer: aurora, depth, bento hover, motion
 js/data.js        verified property inventory (currently empty)
 js/app.js         application rendering and interaction logic
+js/enhance.js     progressive enhancement: headline reveal, scroll reveal, spotlight
 assets/           Aether Stays brand assets
 favicon.svg       browser-tab icon
 ```
