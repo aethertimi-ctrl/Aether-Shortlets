@@ -6,14 +6,15 @@
 - Maximum guests: 5
 - Bathrooms: 2
 - Standard (non-festive) nightly rate: NGN 150,000
+- Cleaning fee: NGN 15,000 (confirm whether charged once per booking).
 - Pricing: Festive-period rates differ; exact festive rate or pricing rule still to be confirmed.
 - Permission to advertise: Confirmed by user on 11 December 2026.
 
 ## Still required before publication
 - [ ] Confirm Aether Stays is responsible for managing this property.
 - [ ] Provide the festive-period rate or pricing rule.
+- [ ] Confirm whether the NGN 15,000 cleaning fee is a one-time fee per booking.
 - [ ] Confirm the public pricing presentation.
-- [ ] Cleaning fee (or confirm none).
 - [ ] Refundable caution/damage deposit (or confirm none).
 - [ ] Minimum and maximum stay.
 - [ ] Check-in and check-out times.
