@@ -1,6 +1,6 @@
 # Aether Stays
 
-A managed shortlet booking platform foundation for Nigeria, currently being prepared for its verified property inventory.
+A managed shortlet booking platform foundation for Nigeria, currently being prepared for its verified property inventory in Lagos, Nigeria.
 
 ## Current project status
 
@@ -12,7 +12,10 @@ Property photography is not required for this first stage. Verified listings can
 
 - Aether Stays manages the properties listed on the platform.
 - Guests submit booking requests; a request is not an automatic confirmed reservation.
-- Initial launch focus: Nigeria, with international expansion planned later.
+- Initial launch market: Lagos, Nigeria.
+- Planned priority areas: Lekki Phase 1, Victoria Island, Ikoyi, Oniru, Ikeja GRA and Chevron/Lekki.
+- These are target coverage areas, not confirmed property addresses or available listings.
+- Expansion to other Nigerian cities and international markets can follow later.
 - Payment processing is a later phase and is not represented as active.
 
 ## Technical stack
