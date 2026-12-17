@@ -2,8 +2,15 @@ const STAYS = window.AETHER_STAYS;
 const FEATURED = Array.isArray(window.AETHER_FEATURED) ? window.AETHER_FEATURED : [];
 const KINDS = ["All", "Studio", "1 bedroom", "2 bedroom", "3 bedroom", "Penthouse", "Duplex"];
 const PLACES = ["Lekki Phase 1", "Victoria Island", "Ikoyi", "Oniru", "Ikeja GRA", "Chevron"];
-const HERO =
-  "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1800&q=75";
+// Demo imagery from Pexels (free licence, no attribution required). Swap these URLs for your own photos.
+// Any URL with a ?w=NNN parameter is resized automatically by sized().
+const PEXELS = (id, w) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
+const DEMO_PHOTOS = {
+  hero: PEXELS(6908500, 1800),
+  living: PEXELS(7060811, 900),
+  kitchen: PEXELS(6508341, 900),
+};
+const HERO = DEMO_PHOTOS.hero;
 const PRICE_MAX = 350000;
 const MAX_NIGHTS = 30;
 
@@ -65,7 +72,7 @@ function store(kind, action, key, value) {
   return null;
 }
 
-// Unsplash images accept a width. Smaller sizes save mobile data on card grids and thumbnails.
+// Pexels and Unsplash images accept a width. Smaller sizes save mobile data on card grids and thumbnails.
 function sized(url, width) {
   return url.replace(/([?&])w=\d+/, `$1w=${width}`);
 }
@@ -455,16 +462,16 @@ function homeView() {
           </div>
           <div class="visual-preview-grid">
             <figure class="preview-main">
-              <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80" alt="Illustrative contemporary home exterior and landscaped entrance" loading="lazy">
+              <img src="${sized(DEMO_PHOTOS.hero, 1400)}" alt="Illustrative bright modern apartment interior" loading="lazy">
               <figcaption><strong>Thoughtful spaces</strong><span>Representative photography</span></figcaption>
             </figure>
             <figure>
-              <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=80" alt="Illustrative warm modern living room" loading="lazy">
+              <img src="${sized(DEMO_PHOTOS.living, 900)}" alt="Illustrative warm modern living room" loading="lazy">
               <figcaption><strong>Living, beautifully</strong><span>Representative photography</span></figcaption>
             </figure>
             <figure>
-              <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80" alt="Illustrative calm contemporary bedroom interior" loading="lazy">
-              <figcaption><strong>Rest with ease</strong><span>Representative photography</span></figcaption>
+              <img src="${sized(DEMO_PHOTOS.kitchen, 900)}" alt="Illustrative minimalist apartment kitchen" loading="lazy">
+              <figcaption><strong>Everything you need</strong><span>Representative photography</span></figcaption>
             </figure>
           </div>
         </section>
